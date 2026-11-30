@@ -5,7 +5,7 @@ import { useAuth } from '../../hooks/useAuth'
 import { useToast } from '../ui/toast'
 import { Input } from '../ui/input'
 import { Button } from '../ui/button'
-import { Card, isRdxLeg } from '../../types'
+import { Card, isRdxLeg, shipmentOf } from '../../types'
 import { CardGantt } from './CardGantt'
 import { askShipping } from '../../hooks/useShippingPrompt'
 import { orderClock, formatDate, cn, ORDER_LEG_DAYS, LOGISTICS_TARGET_DAYS, OrderClock, LegClock, deliverySlip } from '../../lib/utils'
@@ -49,7 +49,7 @@ export function OrderFulfilment({ card }: { card: Card }) {
   const slip = deliverySlip(card)
   // Vazio para o fornecedor porque o banco não lhe entrega a linha, não
   // porque esta tela se lembrou de escondê-la.
-  const embarque = card.shipping?.[0]
+  const embarque = shipmentOf(card)
 
   function startEditing() {
     setPi(card.pi_number ?? '')

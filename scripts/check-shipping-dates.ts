@@ -70,6 +70,27 @@ const comEta = orderSchedule(card({
 check('com ETA: é ETA', comEta.arrivalKind, 'eta')
 check('e a chegada é a ETA, não a conta', comEta.arrival, '2027-01-29')
 
+// A forma em que a API entrega o embarque, que não é a que este teste
+// escrevia acima.
+//
+// `card_id` é a chave primária de `card_shipping`, então o PostgREST resolve a
+// relação como **um-para-um** e manda um objeto, não um array de um elemento.
+// O hub todo lia `shipping[0]`, encontrava `undefined`, e a ETA de 8/dez do
+// ORD-2026-10086 ficou gravada no banco e invisível em todas as telas — com
+// este arquivo passando, porque ele falava SQL e nunca viu a forma da API.
+// Daqui em diante as duas formas são exercidas, e o teste de isolamento mais
+// abaixo confere a chave primária que decide qual delas é a real.
+const etaObjeto = orderSchedule(card({
+  sample_approved_at: ancora, delivery_date: '2026-11-25',
+  shipping: { eta: '2027-01-29' },
+}))!
+check('a ETA como objeto (a forma da API) é lida', etaObjeto.arrivalKind, 'eta')
+check('e dá a mesma chegada da forma em lista', etaObjeto.arrival, comEta.arrival)
+check('embarque vazio não inventa ETA',
+  orderSchedule(card({ sample_approved_at: ancora, shipping: {} }))!.arrivalKind, 'plan')
+check('sem a linha de embarque (login do fornecedor), também não',
+  orderSchedule(card({ sample_approved_at: ancora, shipping: null }))!.arrivalKind, 'plan')
+
 // O degrau de cima não apaga o de baixo. Se apagasse, um fornecedor que
 // atrasa moveria a régua contra a qual ele próprio é medido.
 check('o dia 60 do plano sobrevive à ETA',
@@ -130,6 +151,21 @@ async function main() {
     arrivalDay({ planFrom: ancora, readyOn: '2026-11-25', etaOn: '2027-01-29', arrivedOn: '2027-01-26' }),
     '2027-01-26')
 
+  // O email lê o card cru do PostgREST, com a mesma relação um-para-um, e
+  // tem a sua própria cópia da leitura. Se ela indexar `[0]`, o cliente
+  // recebe a faixa da conta com a ETA gravada ao lado.
+  const { cardToEmailInput } = await import('../netlify/lib/clientEmail.mjs')
+  for (const [forma, embarque] of [
+    ['objeto (a forma da API)', { eta: '2027-01-29', etd: '2026-12-05' }],
+    ['lista', [{ eta: '2027-01-29', etd: '2026-12-05' }]],
+  ] as const) {
+    const entrada = cardToEmailInput(
+      { sample_approved_at: ancora, delivery_date: '2026-11-25', shipping: embarque },
+      { today: '2026-11-30' })
+    check(`o email lê a ETA vinda como ${forma}`, entrada.etaOn, '2027-01-29')
+    check(`e a ETD também — ${forma}`, entrada.etdOn, '2026-12-05')
+  }
+
   // -------------------------------------------------------------------------
   // O banco
   // -------------------------------------------------------------------------
@@ -163,6 +199,11 @@ async function main() {
   // -------------------------------------------------------------------------
   // O fornecedor não vê, e isso é o banco quem decide
   // -------------------------------------------------------------------------
+  // Quantas linhas de embarque existem de verdade, para conferir no fim que a
+  // transação não deixou nem levou nenhuma. Era um `0` fixo aqui, e virou
+  // falha no dia em que a primeira ETA de verdade foi gravada.
+  const { rows: [antes] } = await db.query('select count(*)::int as n from card_shipping')
+
   await db.query('begin')
 
   const { rows: [alvo] } = await db.query(`
@@ -261,7 +302,22 @@ async function main() {
 
   // Nada sobreviveu.
   const { rows: [sobra] } = await db.query('select count(*)::int as n from card_shipping')
-  check('a tabela ficou como estava', sobra.n, 0)
+  check('a tabela ficou como estava', sobra.n, antes.n)
+
+  // A chave que decide a forma da resposta.
+  //
+  // O PostgREST olha se a coluna da chave estrangeira é única. Sendo `card_id`
+  // a chave primária, a relação é um-para-um e vem um objeto. Se alguém trocar
+  // isto por uma chave composta ou soltar a restrição, a API passa a mandar
+  // uma lista — `shipmentOf` aguenta as duas, e este check é o aviso de que a
+  // forma mudou.
+  const { rows: [chave] } = await db.query(`
+    select string_agg(a.attname, ',' order by k.ord) as cols
+      from pg_constraint c
+      join unnest(c.conkey) with ordinality as k(attnum, ord) on true
+      join pg_attribute a on a.attrelid = c.conrelid and a.attnum = k.attnum
+     where c.conrelid = 'card_shipping'::regclass and c.contype = 'p'`)
+  check('card_id é a chave primária (por isso vem objeto)', chave.cols, 'card_id')
 
   await db.end()
   console.log(bad === 0 ? '\nTudo certo.\n' : `\n${bad} falha(s).\n`)

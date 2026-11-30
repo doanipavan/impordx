@@ -8,6 +8,7 @@ import { useToast } from '../ui/toast'
 import { useCard, useSaveShipping } from '../../hooks/useCards'
 import { useShippingPrompt, askShipping } from '../../hooks/useShippingPrompt'
 import { errorText, formatDate, orderSchedule } from '../../lib/utils'
+import { shipmentOf } from '../../types'
 
 /**
  * As datas do embarque, pedidas assim que o card chega a Shipped.
@@ -33,7 +34,7 @@ export function ShippingDialog() {
 
   // Reabrir num card diferente não pode herdar o que foi digitado no anterior.
   useEffect(() => {
-    const s = card?.shipping?.[0]
+    const s = shipmentOf(card)
     setEtd(s?.etd?.slice(0, 10) ?? '')
     setEta(s?.eta?.slice(0, 10) ?? '')
     setVessel(s?.vessel ?? '')

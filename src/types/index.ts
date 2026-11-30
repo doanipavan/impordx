@@ -50,6 +50,27 @@ export interface CardShipping {
   updated_at?: string
 }
 
+/**
+ * O embarque de um card, venha ele como objeto ou como lista.
+ *
+ * O PostgREST decide a forma pela chave: `card_shipping.card_id` é a primeira
+ * chave da tabela, então a relação é **um-para-um** e a API devolve um objeto,
+ * não um array de um elemento. Todo este código foi escrito esperando a lista,
+ * leu `shipping[0]`, achou `undefined` — e a ETA de 8/dez do ORD-2026-10086
+ * ficou gravada no banco e invisível em todas as telas ao mesmo tempo.
+ *
+ * Aceita as duas formas de propósito: a mesma consulta rodando contra uma
+ * versão do PostgREST que resolva a relação ao contrário não deve apagar a
+ * data de novo. Lê-se isto em vez de indexar, sempre.
+ */
+export function shipmentOf(
+  card?: { shipping?: CardShipping | CardShipping[] | null } | null
+): CardShipping | null {
+  const s = card?.shipping
+  if (!s) return null
+  return Array.isArray(s) ? (s[0] ?? null) : s
+}
+
 export interface Card {
   id: string
   board: BoardType
@@ -126,12 +147,16 @@ export interface Card {
   /**
    * O embarque, de `card_shipping` (migração 070).
    *
-   * Vem como lista porque o PostgREST devolve relação aninhada assim, e vem
-   * **vazia para um login de fornecedor**: a política de `card_shipping` é só
-   * da Redantex. Não é a tela escondendo — é o banco não entregando, que é a
-   * única forma que funciona, porque RLS filtra linha e não coluna.
+   * Vem como **objeto**, não como lista: `card_id` é a chave primária de
+   * `card_shipping`, então o PostgREST resolve a relação como um-para-um. Use
+   * `shipmentOf(card)` e nunca `card.shipping[0]` — foi exatamente assim que
+   * uma ETA já gravada ficou invisível em todas as telas.
+   *
+   * Vem **ausente para um login de fornecedor**: a política de `card_shipping`
+   * é só da Redantex. Não é a tela escondendo — é o banco não entregando, que
+   * é a única forma que funciona, porque RLS filtra linha e não coluna.
    */
-  shipping?: CardShipping[]
+  shipping?: CardShipping | CardShipping[] | null
   // Quem assinou a arte pelo cliente, e quando (migração 046).
   client_approved_at?: string | null
   client_approved_by?: string | null

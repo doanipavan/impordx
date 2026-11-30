@@ -1,7 +1,7 @@
 import { clsx, type ClassValue } from 'clsx'
 import { twMerge } from 'tailwind-merge'
 import { format, formatDistanceToNow, isAfter, parseISO } from 'date-fns'
-import { isRdxLeg } from '../types'
+import { isRdxLeg, shipmentOf, type CardShipping } from '../types'
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
@@ -371,7 +371,7 @@ export function orderSchedule(
     order_confirmed_at?: string | null
     delivery_date?: string | null
     arrived_at?: string | null
-    shipping?: { eta?: string | null }[] | null
+    shipping?: CardShipping | CardShipping[] | null
     supplier?: { short_name?: string } | null
   },
   clock: SupplierClock = clockFor(card)
@@ -400,7 +400,7 @@ export function orderSchedule(
   //
   // Como nos outros degraus, o de cima não apaga o de baixo: `plannedReady`
   // continua sendo o dia 60 do plano, senão quem atrasa move a própria régua.
-  const eta = card.shipping?.[0]?.eta ?? null
+  const eta = shipmentOf(card)?.eta ?? null
   if (eta) {
     const backfilled = !!supplierDay && supplierDay.getTime() < start.getTime()
     return {

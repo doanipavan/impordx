@@ -481,6 +481,11 @@ export function clientEmail(o) {
  */
 export function cardToEmailInput(card, { stage, client, today, logisticsDays, planDays } = {}) {
   const plain = (v) => (v ? String(v).slice(0, 10) : undefined)
+  const embarque = (c) => {
+    const s = c?.shipping
+    if (!s) return null
+    return Array.isArray(s) ? (s[0] ?? null) : s
+  }
   const stamp = (v) => (v
     ? new Intl.DateTimeFormat('en-CA', {
       timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit',
@@ -518,8 +523,12 @@ export function cardToEmailInput(card, { stage, client, today, logisticsDays, pl
     shippedOn: stamp(card?.shipped_at),
     // Vem de `card_shipping`, que só a Redantex lê — esta função roda com a
     // chave de serviço. Ausente enquanto a carga não tem navio.
-    etaOn: plain(card?.shipping?.[0]?.eta),
-    etdOn: plain(card?.shipping?.[0]?.etd),
+    //
+    // Objeto e não lista: `card_id` é a chave primária, então o PostgREST
+    // resolve a relação como um-para-um. `embarque` aceita as duas formas,
+    // porque ler `[0]` aqui foi o que apagou uma ETA já gravada.
+    etaOn: plain(embarque(card)?.eta),
+    etdOn: plain(embarque(card)?.etd),
     arrivedOn: plain(card?.arrived_at),
     today,
     ...(logisticsDays != null ? { logisticsDays } : {}),
