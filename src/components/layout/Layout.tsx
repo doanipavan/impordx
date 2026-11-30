@@ -11,6 +11,7 @@ import { useUnreadCount } from '../../hooks/useNotifications'
 import { Avatar } from '../ui/avatar'
 import { Button } from '../ui/button'
 import { Spotlight } from '../search/Spotlight'
+import { ShippingDialog } from '../card/ShippingDialog'
 
 const NAV = [
   { to: '/', icon: LayoutDashboard, label: 'Dashboard', exact: true },
@@ -191,6 +192,10 @@ export function Layout({ children }: { children: ReactNode }) {
       </div>
 
       {showSearch && <Spotlight onClose={() => setShowSearch(false)} />}
+
+      {/* Montado uma vez só: mover um card para Shipped acontece do quadro e
+          de dentro do card, e dois diálogos iguais divergem com o tempo. */}
+      <ShippingDialog />
     </div>
   )
 }

@@ -76,6 +76,7 @@ export function OrdersGantt() {
     [rows, deqiOnly],
   )
   const doneWord = deqiOnly ? 'shipped' : 'arrived'
+  const semEta = useMemo(() => rows.filter(r => r.etaMissing).length, [rows])
   const visible = useMemo(
     () => (hideDone ? rows.filter(r => !(deqiOnly ? r.shipping : r.arrived)) : rows),
     [rows, hideDone, deqiOnly],
@@ -140,6 +141,18 @@ export function OrdersGantt() {
         <span className="text-[11px] font-semibold text-muted-foreground bg-muted rounded-full px-2 py-0.5">
           {visible.length} {visible.length === 1 ? 'order' : 'orders'}
         </span>
+
+        {/* Embarcado sem ETA: a chegada ainda é conta, não data. Contado aqui
+            e não marcado linha a linha — a régua acabou de ser limpa, e um
+            símbolo novo em cada barra desfaria isso. Não aparece para o
+            fornecedor: a perna que falta não é dele para cobrar. */}
+        {!deqiOnly && semEta > 0 && (
+          <span className="text-[11px] font-medium text-amber-800 bg-amber-100
+                           border border-amber-300 rounded-full px-2 py-0.5"
+            title="Shipped, but nobody has given the arrival date yet — these still show the forecast">
+            {semEta} shipped without an ETA
+          </span>
+        )}
 
         {/* O botão do filtro mora no cabeçalho da página, com os outros
             controles. Aqui fica só o efeito dele, escrito ao lado da conta. */}
@@ -310,12 +323,21 @@ export function FocusDetail({ row, deqiOnly }: { row: Row; deqiOnly: boolean }) 
   ]
 
   if (!deqiOnly) {
+    // Qual régua respondeu fica escrito ao lado do número. Só a ETA é medida;
+    // as outras duas são conta, e uma conta apresentada como data é como o
+    // cliente acaba ouvindo um dia que ninguém prometeu.
     facts.push({
-      k: row.forecast
-        ? `Lands in Brazil (supplier date + ${LOGISTICS_TARGET_DAYS})`
-        : `Lands in Brazil (day ${clock.productionDays + clock.shippingDays}, planned)`,
+      k: row.arrivalKind === 'eta'
+        ? 'Lands in Brazil (ETA from the forwarder)'
+        : row.forecast
+          ? `Lands in Brazil (supplier date + ${LOGISTICS_TARGET_DAYS})`
+          : `Lands in Brazil (day ${clock.productionDays + clock.shippingDays}, planned)`,
       v: shortDate(row.arrival),
+      tone: row.arrivalKind === 'eta' ? 'ok' : undefined,
     })
+    if (row.etaMissing) {
+      facts.push({ k: 'ETA', v: 'shipped, still not given', tone: 'late' })
+    }
   }
 
   // A faixa listrada no gráfico é honesta e minúscula. O número dela mora aqui,

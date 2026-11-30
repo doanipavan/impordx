@@ -72,6 +72,22 @@ was a sample, and `kind` reports which was used so the fallback is never silent.
 The 120 splits into two `ORDER_LEG_DAYS` legs: 60 for the supplier to have it
 ready, 60 to land it in Brazil.
 
+A third ruler sits above both since migration 070: the forwarder's **ETA**.
+`card_shipping` holds `etd`/`eta` as plain dates, and when an ETA exists it is
+the arrival — `arrivalKind` says `eta`. It is the only one of the three that is
+a measurement; the other two are arithmetic, and those 50 days are 50 of the
+120 the client is told about. The table is **not** columns on `cards` on
+purpose: the supplier reads its own card row in full, every column, so an `eta`
+column would hand them the leg to Brazil that the board, the card and `Arrived`
+all withhold. `card_shipping` is Redantex-only at the database, so the ETA is
+simply absent on a supplier login and no screen has to remember to hide it.
+Moving a card to `Shipped` opens the prompt for the dates; it never blocks the
+move, and the timeline counts what shipped without an ETA instead. The client
+still hears a ten-day band, not an exact day — the ETA makes the band right,
+it does not turn it into a promise. Test: `scripts/check-shipping-dates.ts`,
+which proves the isolation with both supplier logins in a rolled-back
+transaction.
+
 The **forecast** takes over the moment the supplier names a ready date
 (`delivery_date`): the goods land `LOGISTICS_TARGET_DAYS` = 50 days after that
 date — Redantex's own logistics meta, set 14 Sep 2026. The plan's day 60 is
@@ -168,7 +184,11 @@ node ~/.rdx-dbtool/db.mjs -f migration.sql      # a file, wrapped in a transacti
 ```
 
 Credential in `~/.rdx-db-url` — read it, never print it. `psql` is not
-installed. Write every schema change as a numbered file in
+installed. **Do not run the whole `scripts/check-*` suite back to back**: each
+script opens its own connection, and somewhere past the tenth the database
+stops granting them. The scripts then die on `ETIMEDOUT` and a runner that
+only looks at the exit code reports a wall of failures that are not failures.
+Space them out, or run the ones the change touches. Write every schema change as a numbered file in
 `supabase/migrations/` even though nothing replays them automatically, and
 **verify independently after applying** rather than trusting the success
 message.

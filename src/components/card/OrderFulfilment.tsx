@@ -5,8 +5,9 @@ import { useAuth } from '../../hooks/useAuth'
 import { useToast } from '../ui/toast'
 import { Input } from '../ui/input'
 import { Button } from '../ui/button'
-import { Card } from '../../types'
+import { Card, isRdxLeg } from '../../types'
 import { CardGantt } from './CardGantt'
+import { askShipping } from '../../hooks/useShippingPrompt'
 import { orderClock, formatDate, cn, ORDER_LEG_DAYS, LOGISTICS_TARGET_DAYS, OrderClock, LegClock, deliverySlip } from '../../lib/utils'
 
 // A delivery date is a calendar day, stored as a `date` and never parsed into an
@@ -46,6 +47,9 @@ export function OrderFulfilment({ card }: { card: Card }) {
   const committed = !!card.delivery_date_promised
   const movingDate = committed && !!delivery && delivery !== card.delivery_date
   const slip = deliverySlip(card)
+  // Vazio para o fornecedor porque o banco não lhe entrega a linha, não
+  // porque esta tela se lembrou de escondê-la.
+  const embarque = card.shipping?.[0]
 
   function startEditing() {
     setPi(card.pi_number ?? '')
@@ -208,6 +212,27 @@ export function OrderFulfilment({ card }: { card: Card }) {
             value={formatDeliveryDate(card.delivery_date)}
             missing={card.delivery_date ? undefined : 'Awaiting supplier'} emphasis
             alarm={!!slip} />
+          {/* O embarque. Só para a Redantex, e não por escolha da tela: a
+              política de `card_shipping` não entrega a linha ao fornecedor,
+              então `card.shipping` já chega vazio para ele. Aparece a partir
+              do momento em que a produção acabou, que é quando a pergunta
+              passa a fazer sentido. */}
+          {!isDeqi && isRdxLeg(card.status) && (
+            <>
+              <Field label="ETD — leaves" value={formatDeliveryDate(embarque?.etd ?? undefined)}
+                missing={embarque?.etd ? undefined : 'not given'} />
+              <Field label="ETA — lands" value={formatDeliveryDate(embarque?.eta ?? undefined)}
+                missing={embarque?.eta ? undefined : 'using the forecast'}
+                emphasis={!!embarque?.eta} />
+              {embarque?.vessel && <Field label="Vessel" value={embarque.vessel} />}
+              {embarque?.booking && <Field label="Booking / BL" mono value={embarque.booking} />}
+              <button type="button" onClick={() => askShipping(card.id)}
+                className="col-span-2 justify-self-start text-[11px] font-semibold text-primary
+                           hover:underline mt-0.5">
+                {embarque?.eta ? 'Change the shipping dates' : 'Add the shipping dates'}
+              </button>
+            </>
+          )}
           <Field label="Sales order" mono value={card.sales_order} />
           <Field label="Purchase order" mono value={card.purchase_order} />
           {/* Margin. Withheld from the supplier — in the interface only, since

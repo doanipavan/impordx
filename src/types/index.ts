@@ -32,6 +32,24 @@ export interface Supplier {
   active?: boolean
 }
 
+/**
+ * O embarque de um pedido: as datas que o despachante informa.
+ *
+ * Mora em `card_shipping` e não em `cards` porque o fornecedor lê a linha dele
+ * inteira — todas as colunas — e a perna até o Brasil não é dele. Esconder na
+ * tela não protegeria nada: a API entrega a coluna de qualquer jeito.
+ */
+export interface CardShipping {
+  /** Dia em que o navio sai. Dia de calendário, nunca instante. */
+  etd?: string | null
+  /** Dia em que chega. Manda mais que a previsão e mais que o plano. */
+  eta?: string | null
+  vessel?: string | null
+  booking?: string | null
+  note?: string | null
+  updated_at?: string
+}
+
 export interface Card {
   id: string
   board: BoardType
@@ -105,6 +123,15 @@ export interface Card {
   // O dia em que chegou ao Brasil, carimbado ao entrar em Arrived (migração
   // 042). É o que fecha a meta de logística: arrived_at − delivery_date ≤ 50.
   arrived_at?: string | null
+  /**
+   * O embarque, de `card_shipping` (migração 070).
+   *
+   * Vem como lista porque o PostgREST devolve relação aninhada assim, e vem
+   * **vazia para um login de fornecedor**: a política de `card_shipping` é só
+   * da Redantex. Não é a tela escondendo — é o banco não entregando, que é a
+   * única forma que funciona, porque RLS filtra linha e não coluna.
+   */
+  shipping?: CardShipping[]
   // Quem assinou a arte pelo cliente, e quando (migração 046).
   client_approved_at?: string | null
   client_approved_by?: string | null

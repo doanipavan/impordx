@@ -81,6 +81,10 @@ const CARD_FIELDS = [
   'ref_number', 'status', 'archived',
   'sample_approved_at', 'order_confirmed_at', 'status_since',
   'delivery_date', 'shipped_at', 'arrived_at',
+  // A ETA do despachante manda na data que o cliente ouve. Mora em
+  // `card_shipping`, fora de `cards`, porque o fornecedor lê a linha dele
+  // inteira — e esta função usa a chave de serviço, então a vê normalmente.
+  'shipping:card_shipping(etd,eta)',
   'sold_by:salespeople!cards_salesperson_ref_id_fkey(name,email)',
   'salesperson:users!cards_salesperson_id_fkey(full_name,email,role)',
   'client:clients(name,email,bounced_at)',

@@ -3,6 +3,7 @@ import { useEffect } from 'react'
 import { supabase } from '../lib/supabase'
 import { Card, BoardType, CardStatus } from '../types'
 import { useAuth } from './useAuth'
+import { askShipping } from './useShippingPrompt'
 
 const CARDS_QUERY = (board: BoardType) => ['cards', board]
 
@@ -20,7 +21,8 @@ export function useCards(board: BoardType) {
           salesperson:users!cards_salesperson_id_fkey(id, full_name, email, avatar_url, role, created_at),
           project_manager:users!cards_project_manager_id_fkey(id, full_name, email, avatar_url, role, created_at),
           comments:comments(count),
-          attachments:attachments(count)
+          attachments:attachments(count),
+          shipping:card_shipping(etd, eta, vessel, booking, note, updated_at)
         `)
         .eq('board', board)
         .order('created_at', { ascending: false })
@@ -55,7 +57,7 @@ export function useCards(board: BoardType) {
   return query
 }
 
-export function useCard(id: string) {
+export function useCard(id?: string) {
   return useQuery({
     queryKey: ['card', id],
     queryFn: async () => {
@@ -65,7 +67,8 @@ export function useCard(id: string) {
           *,
           supplier:suppliers(id, name, short_name),
           salesperson:users!cards_salesperson_id_fkey(id, full_name, email, avatar_url, role, created_at),
-          project_manager:users!cards_project_manager_id_fkey(id, full_name, email, avatar_url, role, created_at)
+          project_manager:users!cards_project_manager_id_fkey(id, full_name, email, avatar_url, role, created_at),
+          shipping:card_shipping(etd, eta, vessel, booking, note, updated_at)
         `)
         .eq('id', id)
         .single()
@@ -175,6 +178,66 @@ export function useMoveCard() {
       qc.invalidateQueries({ queryKey: CARDS_QUERY(vars.board) })
       qc.invalidateQueries({ queryKey: ['card', vars.id] })
       qc.invalidateQueries({ queryKey: ['activity', vars.id] })
+      // Embarcou: é agora que o despachante sabe a data, e é agora que a
+      // pergunta vale. Pedido depois do movimento, e não antes, porque um
+      // campo obrigatório no meio de um arrastar de card pararia o trabalho
+      // para esperar um número que às vezes ainda não chegou. Quem fecha sem
+      // responder fica com a marca de ETA faltando na régua.
+      if (vars.status === 'Shipped') askShipping(vars.id)
+    },
+  })
+}
+
+/**
+ * ETD e ETA de um pedido.
+ *
+ * `upsert` porque a linha de `card_shipping` nasce no primeiro salvamento: não
+ * há porque criar uma linha vazia para todo card que entra no quadro.
+ */
+export function useSaveShipping() {
+  const qc = useQueryClient()
+
+  return useMutation({
+    mutationFn: async ({ id, etd, eta, vessel, booking, note }: {
+      id: string
+      etd?: string | null
+      eta?: string | null
+      vessel?: string | null
+      booking?: string | null
+      note?: string | null
+    }) => {
+      const user = (await supabase.auth.getUser()).data.user
+      const { error } = await supabase.from('card_shipping').upsert({
+        card_id: id,
+        // String vazia de um input de data vira null, senão o banco recusa.
+        etd: etd || null,
+        eta: eta || null,
+        vessel: vessel || null,
+        booking: booking || null,
+        note: note || null,
+        updated_by: user?.id ?? null,
+      }, { onConflict: 'card_id' })
+      if (error) throw error
+
+      await supabase.from('activity_logs').insert({
+        card_id: id,
+        user_id: user!.id,
+        action: 'updated',
+        field: 'shipping',
+        new_value: [eta ? `ETA ${eta}` : null, etd ? `ETD ${etd}` : null]
+          .filter(Boolean).join(' · ') || 'cleared',
+      })
+    },
+    onSuccess: (_d, vars) => {
+      // O mês de chegada muda com a ETA, então o quadro, a régua e o painel de
+      // vendas precisam reler. Invalidar os três boards é mais barato que
+      // descobrir em qual deles o card está.
+      for (const b of ['quotes', 'samples', 'orders'] as BoardType[]) {
+        qc.invalidateQueries({ queryKey: CARDS_QUERY(b) })
+      }
+      qc.invalidateQueries({ queryKey: ['card', vars.id] })
+      qc.invalidateQueries({ queryKey: ['activity', vars.id] })
+      qc.invalidateQueries({ queryKey: ['sales-orders'] })
     },
   })
 }

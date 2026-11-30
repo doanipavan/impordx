@@ -324,9 +324,12 @@ export interface OrderSchedule {
   /** Day the goods are ready: the supplier's date when given, else the plan's day 60. */
   ready: string
   readyKind: 'supplier' | 'plan'
-  /** Day the goods land: supplier's date + 50 when given, else the plan's day 120. */
+  /**
+   * Day the goods land. Three rulers, each outranking the one below:
+   * the forwarder's ETA, the supplier's date + 50, the plan's day 120.
+   */
   arrival: string
-  arrivalKind: 'forecast' | 'plan'
+  arrivalKind: 'eta' | 'forecast' | 'plan'
   /** Length of the shipping window in days — 50 on a forecast, 60 on the plan. */
   shippingDays: number
   /** When the goods actually landed, if they have. */
@@ -340,6 +343,16 @@ export interface OrderSchedule {
  *
  *   plan      anchor → +60 ready → +60 landed        (nothing from the supplier yet)
  *   forecast  anchor → supplier's date → +50 landed  (the supplier named a day)
+ *   eta       anchor → supplier's date → the ETA     (the cargo has a ship)
+ *
+ * Each ruler outranks the one above it, and the ETA is the only one that is a
+ * measurement rather than a promise — the other two are arithmetic. Those 50
+ * days are 50 of the 120, and until migration 070 the hub answered that whole
+ * stretch with a target and sent the number to the client.
+ *
+ * The ETA lives in `card_shipping`, which only Redantex can read, so it is
+ * absent on a supplier login and this branch simply never fires for them. The
+ * shipping leg stays withheld without a single line of UI remembering to hide it.
  *
  * The forecast does NOT replace the plan's day 60 — `plannedReady` is kept so
  * the supplier's date can still be measured against it. Otherwise a supplier
@@ -358,6 +371,7 @@ export function orderSchedule(
     order_confirmed_at?: string | null
     delivery_date?: string | null
     arrived_at?: string | null
+    shipping?: { eta?: string | null }[] | null
     supplier?: { short_name?: string } | null
   },
   clock: SupplierClock = clockFor(card)
@@ -372,6 +386,33 @@ export function orderSchedule(
 
   const plannedReady = at(start, clock.productionDays)
   const supplierDay = card.delivery_date ? calendarDay(card.delivery_date) : null
+
+  // A ETA do despachante manda em tudo.
+  //
+  // Entre embarcar e chegar são 50 dos 120 dias, e sem ela o hub respondia
+  // esse trecho inteiro com uma meta — "data do fornecedor + 50" — que é
+  // promessa, não medida. Assim que a carga tem navio, existe um dia de
+  // verdade, e ele vale mais que qualquer conta daqui.
+  //
+  // Vem vazia para um login de fornecedor, porque `card_shipping` é só da
+  // Redantex. Então este ramo simplesmente não acontece na tela deles, sem
+  // nenhuma condição escrita sobre papel — é o banco decidindo.
+  //
+  // Como nos outros degraus, o de cima não apaga o de baixo: `plannedReady`
+  // continua sendo o dia 60 do plano, senão quem atrasa move a própria régua.
+  const eta = card.shipping?.[0]?.eta ?? null
+  if (eta) {
+    const backfilled = !!supplierDay && supplierDay.getTime() < start.getTime()
+    return {
+      anchor,
+      plannedReady: backfilled ? card.delivery_date! : plannedReady,
+      ready: card.delivery_date ?? plannedReady,
+      readyKind: card.delivery_date ? 'supplier' : 'plan',
+      arrival: eta.slice(0, 10), arrivalKind: 'eta',
+      shippingDays: LOGISTICS_TARGET_DAYS,
+      arrivedAt: card.arrived_at ?? null,
+    }
+  }
 
   if (supplierDay) {
     // Pedido antigo inserido hoje: o carimbo da âncora é de hoje, mas o

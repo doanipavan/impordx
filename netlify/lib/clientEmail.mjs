@@ -125,6 +125,11 @@ export function arrivalDay(o) {
   // "Amostra aprovada" aparecer com dia num pedido que nunca teve amostra.
   const plano = o.planFrom ?? o.sampleApprovedOn
   return o.arrivedOn
+    // A ETA do despachante é a única destas quatro que é medida; as outras
+    // duas são conta. Assim que a carga tem navio, ela manda — a mesma ordem
+    // que `orderSchedule` aplica no hub, e `check-client-email` compara as
+    // duas em cima das mesmas datas para não envelhecerem separadas.
+    ?? o.etaOn
     ?? (o.readyOn ? addDays(o.readyOn, o.logisticsDays ?? DEFAULT_LOGISTICS_DAYS) : null)
     ?? (plano ? addDays(plano, o.planDays ?? DEFAULT_PLAN_DAYS) : null)
 }
@@ -511,6 +516,10 @@ export function cardToEmailInput(card, { stage, client, today, logisticsDays, pl
     collectedOn: card?.status === 'Collected' ? stamp(card?.status_since) : undefined,
     readyOn: plain(card?.delivery_date),
     shippedOn: stamp(card?.shipped_at),
+    // Vem de `card_shipping`, que só a Redantex lê — esta função roda com a
+    // chave de serviço. Ausente enquanto a carga não tem navio.
+    etaOn: plain(card?.shipping?.[0]?.eta),
+    etdOn: plain(card?.shipping?.[0]?.etd),
     arrivedOn: plain(card?.arrived_at),
     today,
     ...(logisticsDays != null ? { logisticsDays } : {}),

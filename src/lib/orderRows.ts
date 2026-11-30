@@ -87,6 +87,15 @@ export interface Row {
   /** O dia 60 do plano, sempre — é contra ele que a data do fornecedor é julgada. */
   plannedReady: Date
   forecast: boolean   // a chegada é previsão (data do fornecedor + 50) e não plano
+  /**
+   * Qual das três réguas respondeu a chegada: a ETA do despachante, a
+   * previsão a partir da data do fornecedor, ou o plano de 120 dias. Só a
+   * primeira é medida; as outras duas são conta — e o hub nunca deve deixar
+   * uma conta se passar por fato.
+   */
+  arrivalKind: 'eta' | 'forecast' | 'plan'
+  /** Já embarcou e ninguém informou a ETA: a chegada ainda é chute. */
+  etaMissing: boolean
   delivery: Date | null
   arrivedAt: Date | null
   shipping: boolean
@@ -144,6 +153,12 @@ export function buildRow(card: Card, today: Date, art?: ArtMap): Row | null {
     artRounds: janela?.rounds ?? 0,
     confirmed, handover, arrival, plannedReady, delivery, arrivedAt, shipping,
     forecast: sched.arrivalKind === 'forecast',
+    arrivalKind: sched.arrivalKind,
+    // Só a partir de `Shipped`: em `Ready to Ship` a carga ainda não saiu e
+    // não há ETA a cobrar de ninguém. Quem lê isto é a Redantex — para um
+    // login de fornecedor o campo vem sempre verdadeiro, porque
+    // `card_shipping` não chega até ele, e por isso a tela dele não o mostra.
+    etaMissing: card.status === 'Shipped' && sched.arrivalKind !== 'eta',
     shipped: card.status === 'Shipped' || arrived,
     arrived,
     // Chegou: a barra não corre mais. O que sobra é o resultado, não a espera.

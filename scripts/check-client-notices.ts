@@ -127,13 +127,66 @@ async function main() {
   // -------------------------------------------------------------------------
   // Quem nunca pode receber
   // -------------------------------------------------------------------------
-  const { rows: [antes] } = await db.query(
-    "select prosrc as src from pg_proc where proname = 'enqueue_client_date_change'")
-  const src = String(antes.src)
-  check('cliente sem email nunca entra na fila',
-    src.includes("if destino is null or destino = '' then return new; end if;"), true)
-  check('e um pedido antes de Placed também não', src.includes("'Placed', 'In Production'"), true)
-  check('o gatilho engole o próprio erro', src.includes('exception when others then'), true)
+  // Estas três já foram conferência de texto: liam o código-fonte da função
+  // atrás das frases certas. Passaram a falhar quando as travas mudaram de
+  // função sem mudar de efeito — o teste estava medindo onde a regra mora, e
+  // não se ela vale. Agora é o comportamento, num card de verdade, desfeito
+  // no fim.
+  await db.query('begin')
+  await db.query(`select set_config('request.jwt.claims',
+    json_build_object('sub', (select id::text from users where role='admin' limit 1))::text, true)`)
+
+  const fila = async (id: string) => (await db.query(
+    "select count(*)::int as n from email_outbox where card_id = $1 and kind = 'date-change'",
+    [id])).rows[0].n
+
+  // Cliente sem email: apagar o email do cliente deste card e remarcar.
+  const { rows: [semEmail] } = await db.query(`
+    select c.id, c.client_id from cards c join clients cl on cl.id = c.client_id
+     where c.board = 'orders' and not c.archived and c.delivery_date is not null
+       and c.status in ('Placed','In Production','Ready to Ship','Collected','Shipped')
+       and btrim(coalesce(cl.email,'')) <> '' limit 1`)
+  if (semEmail?.id) {
+    const antesDisso = await fila(semEmail.id)
+    await db.query('update clients set email = null where id = $1', [semEmail.client_id])
+    await db.query(`update cards set delivery_date = delivery_date + 45,
+             delivery_date_change_reason = 'conferência automática' where id = $1`, [semEmail.id])
+    check('cliente sem email nunca entra na fila', await fila(semEmail.id), antesDisso)
+  }
+
+  // Antes de Placed: o cliente nunca ouviu falar em data nenhuma.
+  const { rows: [cedo] } = await db.query(`
+    select c.id from cards c join clients cl on cl.id = c.client_id
+     where c.board = 'orders' and not c.archived and c.delivery_date is not null
+       and btrim(coalesce(cl.email,'')) <> '' limit 1`)
+  if (cedo?.id) {
+    // Um card novo em etapa anterior a Placed, em vez de empurrar um
+    // existente para trás: os portões de etapa não deixam voltar, e desligar
+    // o portão exigiria ser dono da tabela — além de testar o portão errado.
+    const { rows: [novo] } = await db.query(`
+      insert into cards (board, status, title, priority, created_by, client_id,
+                         client_name, delivery_date, supplier_id)
+      select 'orders', 'Purchasing', 'conferência automática', 'medium', created_by,
+             client_id, client_name, current_date + 60, supplier_id
+        from cards where id = $1
+      returning id`, [cedo.id])
+    await db.query(`update cards set delivery_date = delivery_date + 45,
+             delivery_date_change_reason = 'conferência automática' where id = $1`, [novo.id])
+    check('e um pedido antes de Placed também não', await fila(novo.id), 0)
+  }
+
+  await db.query('rollback')
+
+  // Esta continua sendo leitura de código, e de propósito: o que se afirma é
+  // que a função engole o próprio erro, e um aviso que falha em silêncio não
+  // deixa rastro nenhum para um teste de comportamento observar.
+  const { rows: fontes } = await db.query(`
+    select prosrc as src from pg_proc
+     where proname in ('enqueue_client_date_change', 'enqueue_client_notice',
+                       'enqueue_on_shipping_change')`)
+  check('as três portas do aviso engolem o próprio erro',
+    fontes.filter((f: { src: string }) => String(f.src).includes('exception when others then')).length,
+    fontes.length)
 
   // -------------------------------------------------------------------------
   // Todo cliente novo existe, em vez de ficar só como texto
