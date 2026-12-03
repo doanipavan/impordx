@@ -13,7 +13,13 @@ export function useNotifications() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('notifications')
-        .select(`*, card:cards(id, title, board, ref_number), actor:users!notifications_actor_id_fkey(id, full_name, avatar_url, email, role, created_at)`)
+        // O comentário e o arquivo vêm junto (071) para a tela dizer o que
+        // aconteceu, e não só que aconteceu. São duas relações um-para-um, e
+        // custam uma consulta a mais no banco, não duzentas na tela.
+        .select(`*, card:cards(id, title, board, ref_number),
+                 actor:users!notifications_actor_id_fkey(id, full_name, avatar_url, email, role, created_at),
+                 comment:comments(body),
+                 attachment:attachments(filename, file_type, file_url)`)
         .eq('user_id', user!.id)
         .order('created_at', { ascending: false })
         // Cinquenta cobriam uns quatro dias do volume real — num sábado

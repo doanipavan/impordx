@@ -230,6 +230,33 @@ export interface Notification {
   message: string
   read: boolean
   created_at: string
+  /**
+   * De onde o aviso veio (migração 071), para a tela mostrar o conteúdo sem
+   * abrir o card. Vem como **objeto**, não lista: a chave estrangeira sai da
+   * notificação e aponta para uma linha só, então o PostgREST resolve a
+   * relação como um-para-um. Use `umSo`, nunca `[0]`.
+   *
+   * Nulo em avisos antigos que não puderam ser religados — envio de quatro
+   * arquivos de uma vez não diz qual aviso é de qual — e no comentário que
+   * foi apagado depois. Nesses a tela cai na `message`, que sempre existe.
+   */
+  comment?: Pick<Comment, 'body'> | Pick<Comment, 'body'>[] | null
+  attachment?: NotificationFile | NotificationFile[] | null
+  /** A etapa de onde o card saiu. Só a notificação a guarda. */
+  old_value?: string | null
+  new_value?: string | null
+}
+
+export interface NotificationFile {
+  filename: string
+  file_type?: string | null
+  file_url?: string | null
+}
+
+/** Aninhado um-para-um, como `shipmentOf`. A lição é a mesma. */
+export function umSo<T>(v?: T | T[] | null): T | null {
+  if (!v) return null
+  return Array.isArray(v) ? (v[0] ?? null) : v
 }
 
 export interface ActivityLog {

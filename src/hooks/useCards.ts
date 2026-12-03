@@ -219,14 +219,23 @@ export function useSaveShipping() {
       }, { onConflict: 'card_id' })
       if (error) throw error
 
-      await supabase.from('activity_logs').insert({
+      // `activity_logs` tem só action/old_value/new_value — não há coluna
+      // `field`, e mandá-la fazia o PostgREST recusar a linha inteira. As
+      // datas já estavam salvas quando isso estourava, então a tela dava erro
+      // sobre um salvamento que tinha dado certo, e não recarregava.
+      //
+      // O histórico é secundário ao salvamento: se ele falhar, as datas
+      // continuam gravadas e a tela continua certa. Mesma escolha dos
+      // gatilhos de notificação, que engolem o próprio erro de propósito.
+      const { error: logErr } = await supabase.from('activity_logs').insert({
         card_id: id,
         user_id: user!.id,
         action: 'updated',
-        field: 'shipping',
-        new_value: [eta ? `ETA ${eta}` : null, etd ? `ETD ${etd}` : null]
-          .filter(Boolean).join(' · ') || 'cleared',
+        new_value: 'Shipping dates — ' +
+          ([eta ? `ETA ${eta}` : null, etd ? `ETD ${etd}` : null]
+            .filter(Boolean).join(' · ') || 'cleared'),
       })
+      if (logErr) console.error('Shipping dates saved, history line failed:', logErr)
     },
     onSuccess: (_d, vars) => {
       // O mês de chegada muda com a ETA, então o quadro, a régua e o painel de

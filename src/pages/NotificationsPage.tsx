@@ -16,6 +16,7 @@ import {
 } from '../lib/notificationDays'
 import { Notification } from '../types'
 import { cn } from '../lib/utils'
+import { NoticeHover, useNoticeHover } from '../components/notifications/NoticeHover'
 
 /**
  * As notificações como um quadro de dias, com o que fazer com elas.
@@ -53,6 +54,7 @@ export function NotificationsPage() {
   const markRead = useMarkNotificationRead()
   const markMany = useMarkManyRead()
   const sweep = useSweepRead()
+  const hover = useNoticeHover()
   const mute = useMuteCard()
 
   const [grupo, setGrupo] = useState<Grupo | null>(null)
@@ -210,6 +212,7 @@ export function NotificationsPage() {
                     {agrupadas.map((g) => (
                       <Cartao key={g.head.id} grupo={g}
                         mudo={!!g.head.card_id && mudos.includes(g.head.card_id)}
+                        hover={hover}
                         onOpen={() => {
                           markMany.mutate(g.all.filter((n) => !n.read).map((n) => n.id))
                           if (g.head.card?.ref_number) {
@@ -232,9 +235,12 @@ export function NotificationsPage() {
         </div>
       )}
 
+      <NoticeHover alvo={hover.alvo} onManter={hover.manter} onSair={() => hover.fechar(true)} />
+
       <p className="px-6 py-2.5 border-t border-border shrink-0 text-[11px] text-muted-foreground">
         You are notified when someone @mentions you, comments on a card you are part of, or moves
-        one to another status. Muting a card stops new notices from it — what already arrived stays.
+        one to another status. Hover a notice to read it without opening the card. Muting a card
+        stops new notices from it — what already arrived stays.
       </p>
     </div>
   )
@@ -258,9 +264,10 @@ function Chip({ on, n, onClick, children }: {
   )
 }
 
-function Cartao({ grupo, mudo, onOpen, onRead, onMute }: {
+function Cartao({ grupo, mudo, hover, onOpen, onRead, onMute }: {
   grupo: Agrupada<Notification>
   mudo: boolean
+  hover: ReturnType<typeof useNoticeHover>
   onOpen: () => void
   onRead: () => void
   onMute: (mudo: boolean) => void
@@ -281,8 +288,16 @@ function Cartao({ grupo, mudo, onOpen, onRead, onMute }: {
     : n.message
 
   return (
-    <div className={cn('group rounded-lg border px-2.5 py-2 bg-card transition-colors',
-      grupo.read ? 'border-border' : 'border-primary/40 bg-primary/[0.03]')}>
+    <div
+      // A prévia abre no mouse e no foco do teclado. Num celular o toque
+      // continua abrindo o card, que é o que a mão espera ali; sem o filtro
+      // por `pointerType` o toque piscava a prévia antes de navegar.
+      onPointerEnter={(e) => { if (e.pointerType === 'mouse') hover.abrir(e.currentTarget, grupo) }}
+      onPointerLeave={(e) => { if (e.pointerType === 'mouse') hover.fechar() }}
+      onFocus={(e) => hover.abrir(e.currentTarget, grupo, true)}
+      onBlur={() => hover.fechar(true)}
+      className={cn('group rounded-lg border px-2.5 py-2 bg-card transition-colors',
+        grupo.read ? 'border-border' : 'border-primary/40 bg-primary/[0.03]')}>
       <div className="flex items-center gap-1.5 mb-1">
         <span className={cn('h-4 w-4 rounded flex items-center justify-center shrink-0', cor)}>
           <Icone className="h-2.5 w-2.5" />

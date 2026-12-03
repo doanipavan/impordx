@@ -14,15 +14,13 @@ import { Comment, User } from '../../types'
 import { ACCEPTED_ATTR, fileRejection } from '../../lib/fileTypes'
 import { AttachmentKind, QueuedFile, allCategorised, isReviewed } from '../../lib/attachmentKinds'
 import { KindPicker } from '../attachments/KindPicker'
+import { MENTION_PATTERN, renderWithMentions } from '../../lib/mentions'
 
 // O que vale e os tetos de tamanho ficam em lib/fileTypes — a lista estava
 // copiada aqui e já discordava das outras.
 // O bucket recusa acima de 50 MB. Sem este limite aqui a recusa chegaria como
 // erro cru do servidor, depois de o arquivo inteiro ter subido.
 const MAX_SIZE = 50 * 1024 * 1024
-// Mentions are stored inline as @[Full Name] so we can render them as pills
-// and resolve them back to user ids without a separate rich-text model.
-const MENTION_PATTERN = /@\[([^\]]+)\]/g
 
 export function CommentThread({ cardId }: { cardId: string }) {
   const { data: comments = [], isLoading } = useComments(cardId)
@@ -534,15 +532,5 @@ function CommentBody({ comment, cardId, isOwn }: { comment: Comment; cardId: str
         </div>
       )}
     </div>
-  )
-}
-
-function renderWithMentions(text: string) {
-  const parts = text.split(MENTION_PATTERN)
-  // String.split with a capturing regex interleaves [text, name, text, name, ...text]
-  return parts.map((part, i) =>
-    i % 2 === 1
-      ? <span key={i} className="font-medium text-primary bg-primary/10 rounded px-1">@{part}</span>
-      : <Fragment key={i}>{part}</Fragment>
   )
 }
