@@ -136,6 +136,12 @@ export function LineItemsTable({ card, readonly }: LineItemsTableProps) {
   const [editValues, setEditValues] = useState<Partial<CardItem>>({})
   const [editPrice, setEditPrice] = useState('')
   const [editSale, setEditSale] = useState('')
+  // A foto do item só podia ser escolhida ao criar: no modo de edição a célula
+  // da miniatura virava um campo de texto e não sobrava por onde anexar, então
+  // um item lançado sem foto ficava sem foto para sempre.
+  const [editFile, setEditFile] = useState<File | null>(null)
+  const [removeFile, setRemoveFile] = useState(false)
+  const editFileRef = useRef<HTMLInputElement>(null)
   const [generatingOrder, setGeneratingOrder] = useState(false)
   const [generatingSample, setGeneratingSample] = useState(false)
   const [customSize, setCustomSize] = useState(false)
@@ -189,6 +195,46 @@ export function LineItemsTable({ card, readonly }: LineItemsTableProps) {
     }
   }
 
+  /**
+   * Sobe o arquivo de um item e devolve caminho e nome, ou `null` quando algo
+   * barrou — o aviso já foi dado a quem clicou.
+   *
+   * Saiu de `handleAdd` quando a edição passou a aceitar anexo: duas cópias
+   * das mesmas checagens seriam duas chances de uma delas deixar passar um
+   * HEIC, que o bucket recusa depois do upload inteiro.
+   */
+  async function uploadItemFile(file: File): Promise<{ file_url: string; file_name: string } | null> {
+    // O seletor pede "image/*", que inclui o HEIC das fotos de iPhone. O
+    // bucket agora recusa o que não sabe mostrar (migração 034), e sem esta
+    // checagem a recusa chegaria como erro cru depois do upload inteiro.
+    if (!ITEM_FILE_TYPES.includes(file.type)) {
+      const kind = file.name.split('.').pop()?.toUpperCase() || 'this'
+      toast(`${kind} files are not accepted — send JPG, PNG, WEBP or PDF`, 'error')
+      return null
+    }
+    if (file.size > ITEM_FILE_MAX) {
+      toast(`"${file.name}" is ${formatFileSize(file.size)} — the limit is `
+        + `${formatFileSize(ITEM_FILE_MAX)}`, 'error')
+      return null
+    }
+    setUploadingFile(true)
+    try {
+      // Keep the original name in file_name only — the storage key is derived
+      // so spaces and accents in the filename can't break the upload.
+      const ext = file.name.split('.').pop()
+      const path = `${card.id}/items/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`
+      const { error } = await supabase.storage.from('attachments').upload(path, file, { contentType: file.type })
+      if (error) {
+        console.error('Item file upload failed:', error)
+        toast('Could not upload the file', 'error')
+        return null
+      }
+      return { file_url: path, file_name: file.name }
+    } finally {
+      setUploadingFile(false)
+    }
+  }
+
   async function handleAdd() {
     if (!newItem.reference_code && !newItem.description) {
       toast('Enter at least a reference or description', 'error')
@@ -199,33 +245,10 @@ export function LineItemsTable({ card, readonly }: LineItemsTableProps) {
       let file_name: string | undefined
 
       if (customFile) {
-        // O seletor pede "image/*", que inclui o HEIC das fotos de iPhone. O
-        // bucket agora recusa o que não sabe mostrar (migração 034), e sem esta
-        // checagem a recusa chegaria como erro cru depois do upload inteiro.
-        if (!ITEM_FILE_TYPES.includes(customFile.type)) {
-          const kind = customFile.name.split('.').pop()?.toUpperCase() || 'this'
-          toast(`${kind} files are not accepted — send JPG, PNG, WEBP or PDF`, 'error')
-          return
-        }
-        if (customFile.size > ITEM_FILE_MAX) {
-          toast(`"${customFile.name}" is ${formatFileSize(customFile.size)} — the limit is `
-            + `${formatFileSize(ITEM_FILE_MAX)}`, 'error')
-          return
-        }
-        setUploadingFile(true)
-        // Keep the original name in file_name only — the storage key is derived
-        // so spaces and accents in the filename can't break the upload.
-        const ext = customFile.name.split('.').pop()
-        const path = `${card.id}/items/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`
-        const { error } = await supabase.storage.from('attachments').upload(path, customFile, { contentType: customFile.type })
-        setUploadingFile(false)
-        if (error) {
-          console.error('Item file upload failed:', error)
-          toast('Could not upload the file — item not added', 'error')
-          return
-        }
-        file_url = path
-        file_name = customFile.name
+        const up = await uploadItemFile(customFile)
+        if (!up) return            // o aviso já saiu; não cria o item pela metade
+        file_url = up.file_url
+        file_name = up.file_name
       }
 
       const { unit_price_input, sale_price_input, ...fields } = newItem
@@ -254,12 +277,44 @@ export function LineItemsTable({ card, readonly }: LineItemsTableProps) {
 
   async function handleUpdate(id: string) {
     try {
+      // `undefined` desaparece na serialização e não limparia coluna nenhuma:
+      // para apagar o anexo de verdade é preciso mandar null.
+      let fileFields: Record<string, string | null> = {}
+      if (editFile) {
+        const up = await uploadItemFile(editFile)
+        if (!up) return            // o aviso já saiu; não salva metade da edição
+        fileFields = up
+      } else if (removeFile) {
+        fileFields = { file_url: null, file_name: null }
+      }
+
       await updateItem.mutateAsync({ id, cardId: card.id, ...editValues,
+        ...(fileFields as Partial<CardItem>),
         unit_price_usd: parsePrice(editPrice), sale_price_brl: parsePrice(editSale) })
-      setEditingId(null)
+
+      // A URL assinada é guardada por id do item e só é pedida uma vez. Sem
+      // limpar as duas, a miniatura seguiria mostrando a foto antiga até
+      // alguém recarregar a página — e a troca pareceria não ter funcionado.
+      if (editFile || removeFile) {
+        signed.current.delete(id)
+        setItemUrls(prev => {
+          const copy = { ...prev }
+          delete copy[id]
+          return copy
+        })
+      }
+      closeEdit()
     } catch {
       toast('Failed to update item', 'error')
     }
+  }
+
+  /** Sai da edição sem deixar o anexo escolhido vazando para a próxima linha. */
+  function closeEdit() {
+    setEditingId(null)
+    setEditFile(null)
+    setRemoveFile(false)
+    if (editFileRef.current) editFileRef.current.value = ''
   }
 
   // Um clique troca o destino. Abrir o item inteiro para mudar um campo de
@@ -375,7 +430,28 @@ export function LineItemsTable({ card, readonly }: LineItemsTableProps) {
                 <tr key={item.id} className={cn('group hover:bg-muted/30', editingId === item.id && 'bg-blue-50/50')}>
                   {editingId === item.id ? (
                     <>
-                      {(['reference_code', 'erp_code', 'description', 'size'] as const).map(field => (
+                      {/* INTERNAL — o código e o anexo. A miniatura vive nesta
+                          célula quando a linha está em repouso; ao editar, ela
+                          dava lugar ao campo de texto e levava junto a única
+                          forma de mexer na foto. */}
+                      <td className="px-1 py-1 w-24 align-top">
+                        <Input className="h-6 text-xs px-1"
+                          value={String(editValues.reference_code ?? item.reference_code ?? '')}
+                          onChange={e => setEditValues(v => ({ ...v, reference_code: e.target.value }))} />
+                        <EditFileField
+                          current={item.file_name}
+                          picked={editFile}
+                          removing={removeFile}
+                          inputRef={editFileRef}
+                          onPick={f => { setEditFile(f); setRemoveFile(false) }}
+                          onClear={() => {
+                            setEditFile(null)
+                            setRemoveFile(!!item.file_url)
+                            if (editFileRef.current) editFileRef.current.value = ''
+                          }}
+                        />
+                      </td>
+                      {(['erp_code', 'description', 'size'] as const).map(field => (
                         <td key={field} className="px-1 py-1">
                           {/* Size is a list on a collection that has one, but a
                               typed one still saves: correcting a measurement
@@ -409,8 +485,10 @@ export function LineItemsTable({ card, readonly }: LineItemsTableProps) {
                       )}
                       <td className="px-1 py-1">
                         <div className="flex gap-1">
-                          <button onClick={() => handleUpdate(item.id)} className="p-0.5 text-green-600 hover:bg-green-50 rounded"><Check className="h-3.5 w-3.5" /></button>
-                          <button onClick={() => setEditingId(null)} className="p-0.5 text-muted-foreground hover:bg-muted rounded"><X className="h-3.5 w-3.5" /></button>
+                          <button onClick={() => handleUpdate(item.id)} disabled={uploadingFile}
+                            title={uploadingFile ? 'Uploading…' : 'Save'}
+                            className="p-0.5 text-green-600 hover:bg-green-50 rounded disabled:opacity-40"><Check className="h-3.5 w-3.5" /></button>
+                          <button onClick={closeEdit} className="p-0.5 text-muted-foreground hover:bg-muted rounded"><X className="h-3.5 w-3.5" /></button>
                         </div>
                       </td>
                     </>
@@ -454,7 +532,10 @@ export function LineItemsTable({ card, readonly }: LineItemsTableProps) {
                         {!readonly && (
                           <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                             <button onClick={() => { setEditingId(item.id); setEditValues({}); setEditPrice(item.unit_price_usd != null ? String(item.unit_price_usd) : '');
-                              setEditSale(item.sale_price_brl != null ? String(item.sale_price_brl) : '') }}
+                              setEditSale(item.sale_price_brl != null ? String(item.sale_price_brl) : '');
+                              // Abrir outra linha não herda o arquivo escolhido na anterior.
+                              setEditFile(null); setRemoveFile(false)
+                              if (editFileRef.current) editFileRef.current.value = '' }}
                               className="p-0.5 text-muted-foreground hover:text-foreground rounded hover:bg-muted">
                               <svg className="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
                             </button>
@@ -660,6 +741,48 @@ export function LineItemsTable({ card, readonly }: LineItemsTableProps) {
 
       {showCatalog && <CatalogPicker onSelect={handleCatalogSelect} onClose={() => setShowCatalog(false)} />}
       {showExport && <ExportRFQ card={card} items={items} onClose={() => setShowExport(false)} />}
+    </div>
+  )
+}
+
+/**
+ * Anexar, trocar ou tirar a foto de um item já lançado.
+ *
+ * Mora na célula do código porque é onde a miniatura aparece quando a linha
+ * está em repouso: o lugar onde a foto está é o lugar onde se procura mexer
+ * nela. Diz em palavras o que vai acontecer ao salvar — "will be removed" é a
+ * diferença entre tirar a foto e achar que o clique não pegou.
+ */
+function EditFileField({ current, picked, removing, inputRef, onPick, onClear }: {
+  /** O nome do arquivo que o item já tem, se tiver. */
+  current?: string
+  /** O arquivo escolhido agora, que ainda não subiu. */
+  picked: File | null
+  /** O anexo atual sai ao salvar. Diferente de nunca ter havido um. */
+  removing: boolean
+  inputRef: React.RefObject<HTMLInputElement | null>
+  onPick: (f: File | null) => void
+  onClear: () => void
+}) {
+  const nome = picked?.name ?? (removing ? undefined : current)
+  const label = picked ? 'Change' : nome ? 'Replace' : 'Add photo'
+
+  return (
+    <div className="mt-1">
+      <input ref={inputRef} type="file" className="hidden" accept="image/*,application/pdf"
+        onChange={e => onPick(e.target.files?.[0] ?? null)} />
+      <div className="flex items-center gap-1.5">
+        <button type="button" onClick={() => inputRef.current?.click()}
+          className="inline-flex items-center gap-1 text-[10px] text-primary hover:underline">
+          <Paperclip className="h-2.5 w-2.5" /> {label}
+        </button>
+        {nome && (
+          <button type="button" onClick={onClear} title="Remove the photo"
+            className="text-[10px] text-muted-foreground hover:text-destructive">×</button>
+        )}
+      </div>
+      {nome && <p className="text-[9px] text-muted-foreground truncate mt-0.5" title={nome}>{nome}</p>}
+      {removing && !picked && <p className="text-[9px] text-destructive mt-0.5">photo will be removed</p>}
     </div>
   )
 }
