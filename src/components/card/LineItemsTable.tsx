@@ -14,6 +14,7 @@ import { CatalogItem, CATALOG } from '../../lib/catalog'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../hooks/useAuth'
 import { getSignedUrl } from '../../hooks/useAttachments'
+import { useItemFunding, useSaveItemFunding } from '../../hooks/useCardFunding'
 
 const isImageName = (name?: string) => /\.(jpe?g|png|webp|gif)$/i.test(name ?? '')
 
@@ -93,8 +94,15 @@ function parsePrice(raw: string): number | undefined {
   return Number.isFinite(value) ? value : undefined
 }
 
+// Duas casas é o normal. A terceira só aparece quando o preço de fato tem uma:
+// a coluna é numeric(12,4) porque DEQI cota no milésimo de dólar, e fixar em
+// três enchia 127 dos 178 itens de um zero inútil. Cortar em duas, por outro
+// lado, esconderia o milésimo — foi o bug que a migração de numeric(10,2)
+// consertou, e não vale repeti-lo na tela.
 function formatPrice(value: number | null | undefined): string {
-  return value == null ? '—' : `$${value.toFixed(3)}`
+  if (value == null) return '—'
+  const three = value.toFixed(3)
+  return `$${three.endsWith('0') ? value.toFixed(2) : three}`
 }
 
 // Kept to two places: a sale price is quoted in centavos, not in tenths of one.
@@ -115,10 +123,17 @@ export function LineItemsTable({ card, readonly }: LineItemsTableProps) {
   // Para onde a peça vai é assunto da Redantex: o fornecedor produz igual nos
   // dois casos, e saber que um pedido é da linha própria não ajuda a fábrica.
   const showDestination = user?.role !== 'viewer'
+  // A divisão entre o que sai pela proforma e o que é acertado na China. Fica
+  // em tabela separada por isso mesmo — aqui o `false` só poupa as colunas,
+  // quem recusa a leitura é a política de `card_item_funding`.
+  const showFunding = user?.role !== 'viewer'
 
   const { data: items = [], isLoading } = useCardItems(card.id)
+  const { data: itemFunding = {} } = useItemFunding(
+    showFunding ? card.id : undefined, items.map(i => i.id))
   const addItem = useAddCardItem()
   const updateItem = useUpdateCardItem()
+  const saveItemFunding = useSaveItemFunding()
   const deleteItem = useDeleteCardItem()
   const promoteToOrder = usePromoteToOrder()
   const promoteToSample = usePromoteToSample()
@@ -136,6 +151,8 @@ export function LineItemsTable({ card, readonly }: LineItemsTableProps) {
   const [editValues, setEditValues] = useState<Partial<CardItem>>({})
   const [editPrice, setEditPrice] = useState('')
   const [editSale, setEditSale] = useState('')
+  const [editBank, setEditBank] = useState('')
+  const [editPrepaid, setEditPrepaid] = useState(false)
   // A foto do item só podia ser escolhida ao criar: no modo de edição a célula
   // da miniatura virava um campo de texto e não sobrava por onde anexar, então
   // um item lançado sem foto ficava sem foto para sempre.
@@ -175,6 +192,17 @@ export function LineItemsTable({ card, readonly }: LineItemsTableProps) {
   const totalQty = items.reduce((s, i) => s + i.quantity, 0)
   const totalValue = items.reduce((s, i) => s + (i.quantity * (i.unit_price_usd ?? 0)), 0)
   const totalSale = items.reduce((s, i) => s + (i.quantity * (i.sale_price_brl ?? 0)), 0)
+  // O rodapé soma o que a coluna mostra, e nada mais: o numerário de verdade —
+  // comissão, crédito do que já foi pago, câmbio — é `fundingTotals`, no painel
+  // abaixo. Duas telas somando cada uma o seu total é como dois "+120"
+  // diferentes tiraram dois pedidos do gráfico.
+  const totalBank = items.reduce((s, i) =>
+    s + (i.quantity * (itemFunding[i.id]?.bank_price_usd ?? 0)), 0)
+  const totalChina = items.reduce((s, i) => {
+    const f = itemFunding[i.id]
+    if (!f || f.prepaid || f.bank_price_usd == null || i.unit_price_usd == null) return s
+    return s + i.quantity * (i.unit_price_usd - f.bank_price_usd)
+  }, 0)
 
   function handleCatalogSelect(item: CatalogItem | null) {
     setShowCatalog(false)
@@ -291,6 +319,16 @@ export function LineItemsTable({ card, readonly }: LineItemsTableProps) {
       await updateItem.mutateAsync({ id, cardId: card.id, ...editValues,
         ...(fileFields as Partial<CardItem>),
         unit_price_usd: parsePrice(editPrice), sale_price_brl: parsePrice(editSale) })
+
+      // A divisão vai para a tabela separada, nunca para `card_items`: lá a
+      // política de SELECT deixa o fornecedor ler a linha inteira.
+      if (showFunding) {
+        await saveItemFunding.mutateAsync({
+          cardId: card.id, itemId: id,
+          bank_price_usd: parsePrice(editBank) ?? null,
+          prepaid: editPrepaid,
+        })
+      }
 
       // A URL assinada é guardada por id do item e só é pedida uma vez. Sem
       // limpar as duas, a miniatura seguiria mostrando a foto antiga até
@@ -418,7 +456,8 @@ export function LineItemsTable({ card, readonly }: LineItemsTableProps) {
           <table className="w-full min-w-[640px]">
             <thead className="bg-muted/50">
               <tr>
-                {['Internal', 'ERP (DEV)', 'Description', 'Size', 'Qty', 'Unit $',
+                {['Internal', 'ERP (DEV)', 'Description', 'Size', 'Qty', 'Original $',
+                  ...(showFunding ? ['Bank $', 'China $'] : []),
                   ...(showSale ? ['Sale R$'] : []),
                   ...(showDestination ? ['For'] : []), ''].map(h => (
                   <th key={h} className="px-2 py-2 text-left text-[10px] font-semibold text-muted-foreground uppercase">{h}</th>
@@ -470,6 +509,25 @@ export function LineItemsTable({ card, readonly }: LineItemsTableProps) {
                           value={editPrice}
                           onChange={e => setEditPrice(e.target.value)} />
                       </td>
+                      {showFunding && (
+                        <>
+                          <td className="px-1 py-1 w-16">
+                            <Input type="text" inputMode="decimal" className="h-6 text-xs px-1"
+                              value={editBank}
+                              onChange={e => setEditBank(e.target.value)} />
+                          </td>
+                          {/* CHINA é a subtração, então não se digita. O que
+                              se marca aqui é se a peça já foi paga fora do
+                              acerto — a caixa muda a conta inteira. */}
+                          <td className="px-1 py-1 w-16">
+                            <label className="flex items-center gap-1 text-[10px] text-muted-foreground">
+                              <input type="checkbox" checked={editPrepaid}
+                                onChange={e => setEditPrepaid(e.target.checked)} />
+                              paid
+                            </label>
+                          </td>
+                        </>
+                      )}
                       {showSale && (
                         <td className="px-1 py-1 w-16">
                           <Input type="text" inputMode="decimal" className="h-6 text-xs px-1"
@@ -516,6 +574,29 @@ export function LineItemsTable({ card, readonly }: LineItemsTableProps) {
                       <td className="px-2 py-1.5">{item.size || '—'}</td>
                       <td className="px-2 py-1.5 font-semibold">{item.quantity}</td>
                       <td className="px-2 py-1.5">{formatPrice(item.unit_price_usd)}</td>
+                      {showFunding && (() => {
+                        const f = itemFunding[item.id]
+                        // CHINA não é coluna no banco: é ORIGINAL menos BANCO,
+                        // e some quando a mercadoria já foi paga fora do acerto.
+                        const china = f?.bank_price_usd != null && item.unit_price_usd != null
+                          && !f.prepaid
+                          ? item.unit_price_usd - f.bank_price_usd
+                          : null
+                        return (
+                          <>
+                            <td className={cn('px-2 py-1.5',
+                              f?.bank_price_usd == null && 'text-muted-foreground')}>
+                              {formatPrice(f?.bank_price_usd)}
+                            </td>
+                            <td className={cn('px-2 py-1.5',
+                              china == null && 'text-muted-foreground')}>
+                              {f?.prepaid
+                                ? <span className="text-[10px] uppercase tracking-wide">paid</span>
+                                : formatPrice(china)}
+                            </td>
+                          </>
+                        )
+                      })()}
                       {showSale && (
                         <td className={cn('px-2 py-1.5',
                           item.sale_price_brl == null && 'text-muted-foreground')}>
@@ -533,6 +614,8 @@ export function LineItemsTable({ card, readonly }: LineItemsTableProps) {
                           <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                             <button onClick={() => { setEditingId(item.id); setEditValues({}); setEditPrice(item.unit_price_usd != null ? String(item.unit_price_usd) : '');
                               setEditSale(item.sale_price_brl != null ? String(item.sale_price_brl) : '');
+                              setEditBank(itemFunding[item.id]?.bank_price_usd != null ? String(itemFunding[item.id]!.bank_price_usd) : '');
+                              setEditPrepaid(itemFunding[item.id]?.prepaid ?? false);
                               // Abrir outra linha não herda o arquivo escolhido na anterior.
                               setEditFile(null); setRemoveFile(false)
                               if (editFileRef.current) editFileRef.current.value = '' }}
@@ -557,6 +640,12 @@ export function LineItemsTable({ card, readonly }: LineItemsTableProps) {
                   <td colSpan={4} className="px-2 py-1.5 text-right text-muted-foreground text-[10px] uppercase tracking-wide">Total</td>
                   <td className="px-2 py-1.5">{totalQty}</td>
                   <td className="px-2 py-1.5">{totalValue > 0 ? `$${totalValue.toFixed(2)}` : '—'}</td>
+                  {showFunding && (
+                    <>
+                      <td className="px-2 py-1.5">{totalBank > 0 ? `$${totalBank.toFixed(2)}` : '—'}</td>
+                      <td className="px-2 py-1.5">{totalChina > 0 ? `$${totalChina.toFixed(2)}` : '—'}</td>
+                    </>
+                  )}
                   {showSale && (
                     <td className="px-2 py-1.5">
                       {totalSale > 0 ? `R$ ${totalSale.toFixed(2).replace('.', ',')}` : '—'}

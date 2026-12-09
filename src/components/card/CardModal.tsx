@@ -16,6 +16,7 @@ import { LineItemsTable } from './LineItemsTable'
 import { OrderFulfilment } from './OrderFulfilment'
 import { ClientContact } from './ClientContact'
 import { PiPanel } from './PiPanel'
+import { FundingPanel } from './FundingPanel'
 import { EditCardModal } from './EditCardModal'
 import { CardMetaStrip } from './CardMetaStrip'
 import { useRecordView } from '../../hooks/useCardViews'
@@ -267,6 +268,11 @@ export function CardModal({ card, board, onClose }: CardModalProps) {
                 {/* The PI leads while it is still being decided; once approved
                     it settles below the order details it unlocked. */}
                 {card.board === 'orders' && <PiPanel card={card} />}
+
+                {/* O pedido de dinheiro vem logo abaixo da proforma porque é
+                    dela que ele tira o número — e porque a conferência entre
+                    os dois é o ponto da tela. */}
+                {card.board === 'orders' && <FundingPanel card={card} />}
 
                 {/* Status change */}
                 {/* The clock for the stage the card is sitting in right now. */}
