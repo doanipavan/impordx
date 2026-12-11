@@ -108,6 +108,22 @@ reads `orderSchedule`; the Gantt and the card panel each keeping their own
 `node_modules/.bin/jiti scripts/check-delivery-schedule.ts` and
 `scripts/check-arrivals.ts`, under `TZ=Asia/Shanghai` too.
 
+**The emails have a second reader of that clock, and it does not import the
+first.** `arrivalDay` in `netlify/lib/clientEmail.mjs` is the Netlify-side
+`orderSchedule`: the functions run outside the Vite bundle, so they cannot
+reach `src/lib`. The two must therefore answer the same day in the same order —
+`arrived_at`, then the ETA, then ready + 50, then the plan's 120 — and the
+hazard is that only one of them is updated. It has happened: the daily
+panorama (`reportRows` in `netlify/lib/dailyReport.mjs`) was built before
+migration 070 and never passed `etaOn`, so on 11 Dec 2026 it was about to tell
+four people R$ 482.939 lands in December when 18 of those orders were on a
+ship with an ETA of 17 January — **R$ 432 mil in the wrong month, with the
+right date already in the database.** The fetch is the easy half to forget:
+the field list in `daily-summary.mts` has to embed `card_shipping` or the
+reader gets `undefined` and silently falls back to arithmetic. Any new
+consumer of the clock needs both halves and a line in
+`scripts/check-daily-report.mjs`.
+
 The timeline groups its rows by that same arrival month (`monthGroups` in
 `src/lib/orderRows.ts`) — by the **handover** month for a supplier login,
 because the leg to Brazil is not theirs. Orders with no anchor have no bar and

@@ -134,6 +134,22 @@ export function arrivalDay(o) {
     ?? (plano ? addDays(plano, o.planDays ?? DEFAULT_PLAN_DAYS) : null)
 }
 
+/**
+ * A linha de embarque de um card, venha ela como objeto ou como lista.
+ *
+ * `card_shipping` é um-para-um por chave primária, mas o PostgREST só resolve
+ * a relação assim quando reconhece a chave; nos outros casos devolve lista de
+ * um elemento. Esta função mora aqui, exportada, porque quem lê a ETA são dois
+ * lugares — o email do cliente e o panorama do dia — e o CLAUDE.md conta o que
+ * aconteceu na última vez que dois leitores calcularam a mesma coisa cada um
+ * do seu jeito.
+ */
+export function shippingOf(card) {
+  const s = card?.shipping ?? card?.card_shipping
+  if (!s) return null
+  return Array.isArray(s) ? (s[0] ?? null) : s
+}
+
 /** Soma dias a um dia do calendário, sem passar por instante nenhum. */
 export function addDays(plain, days) {
   const [y, m, d] = String(plain).slice(0, 10).split('-').map(Number)
@@ -481,11 +497,7 @@ export function clientEmail(o) {
  */
 export function cardToEmailInput(card, { stage, client, today, logisticsDays, planDays } = {}) {
   const plain = (v) => (v ? String(v).slice(0, 10) : undefined)
-  const embarque = (c) => {
-    const s = c?.shipping
-    if (!s) return null
-    return Array.isArray(s) ? (s[0] ?? null) : s
-  }
+  const embarque = shippingOf
   const stamp = (v) => (v
     ? new Intl.DateTimeFormat('en-CA', {
       timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit',

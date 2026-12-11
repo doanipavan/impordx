@@ -77,6 +77,49 @@ const chegou = reportRows([card({
 })])
 check('chegou manda sobre a previsão', chegou.rows[0].mes, '2026-10')
 
+// ---------------------------------------------------------------------------
+// A ETA do despachante
+//
+// Caso real: o MICCE ficou pronto em 3 nov 2026 e a conta "pronto + 50" dava
+// 23 de dezembro, mas a carga esperou 38 dias por navio e o PRESTIGE entrega
+// em 17 de janeiro. Sem estes degraus o panorama de 11 dez punha R$ 432 mil
+// no mês errado com a ETA já gravada no banco.
+// ---------------------------------------------------------------------------
+
+const comEta = reportRows([card({
+  id: 'eta', fabrica: '2026-11-03',
+  extra: { shipping: { etd: '2026-12-11', eta: '2027-01-17' } },
+})])
+check('a ETA manda sobre pronto mais cinquenta', comEta.rows[0].chegada, '2027-01-17')
+check('e leva o mês com ela', comEta.rows[0].mes, '2027-01')
+
+// O PostgREST devolve a relação como lista quando não reconhece a chave.
+const emLista = reportRows([card({
+  id: 'lista', fabrica: '2026-11-03',
+  extra: { shipping: [{ etd: '2026-12-11', eta: '2027-01-17' }] },
+})])
+check('lista de um elemento vale o mesmo', emLista.rows[0].mes, '2027-01')
+
+// Embarcado sem ETA não pode perder o mês: o CLAUDE.md diz que a data nunca
+// bloqueia a mudança de etapa, então a conta antiga tem de continuar atrás.
+const semEta = reportRows([card({
+  id: 'sem', fabrica: '2026-11-03', extra: { shipping: { etd: '2026-12-11', eta: null } },
+})])
+check('sem ETA volta para a conta', semEta.rows[0].chegada, '2026-12-23')
+
+// Chegou de verdade continua acima da ETA: uma é medida, a outra é previsão.
+const chegouComEta = reportRows([card({
+  id: 'ambos', fabrica: '2026-11-03', chegou: '2026-12-08',
+  extra: { shipping: { etd: '2026-12-11', eta: '2027-01-17' } },
+})])
+check('chegou manda sobre a ETA', chegouComEta.rows[0].mes, '2026-12')
+
+// O ETD não entra na conta de chegada por nada.
+const soEtd = reportRows([card({
+  id: 'etd', fabrica: '2026-11-03', extra: { shipping: { etd: '2026-01-11', eta: null } },
+})])
+check('o ETD não mexe na chegada', soEtd.rows[0].chegada, '2026-12-23')
+
 // Pedido confirmado que nunca foi amostra: o plano conta da confirmação, como
 // o quadro já fazia. Sem este degrau o pedido sairia do relatório.
 const semAmostra = reportRows([card({ id: 'c', confirmado: '2026-10-08' })])

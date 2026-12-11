@@ -9,7 +9,7 @@
  * que o cliente lê no email dele. Duas contas parecidas em dois arquivos é
  * como o Gantt e o painel do card já perderam dois pedidos de vista.
  */
-import { arrivalDay } from './clientEmail.mjs'
+import { arrivalDay, shippingOf } from './clientEmail.mjs'
 
 const INK = '#1a1d23', MUTED = '#6b727d', FAINT = '#9aa1ab'
 const LINE = '#e8ebee', BRAND = '#8b1a1a'
@@ -102,8 +102,16 @@ export function reportRows(cards) {
   for (const c of cards ?? []) {
     if (c.archived || c.status === 'Lost') continue
     const plain = (v) => (v ? String(v).slice(0, 10) : undefined)
+    // A ETA do despachante entra aqui porque sem ela o mês do panorama é uma
+    // conta — "ficou pronto + 50 dias" — que para de valer no dia em que a
+    // carga espera navio. Em 11 dez 2026 havia 18 pedidos prontos em outubro
+    // e começo de novembro que o email punha em dezembro e que o PRESTIGE só
+    // entrega em 17 de janeiro: R$ 432 mil no mês errado, e a ETA já estava
+    // gravada no banco. É a mesma ordem de preferência de `orderSchedule` no
+    // hub e do email do cliente — as três telas respondem o mesmo dia.
     const dia = arrivalDay({
       arrivedOn: plain(c.arrived_at),
+      etaOn: plain(shippingOf(c)?.eta),
       readyOn: plain(c.delivery_date),
       planFrom: plain(c.sample_approved_at) ?? plain(c.order_confirmed_at),
     })

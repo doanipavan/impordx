@@ -29,6 +29,9 @@ export interface ClientEmailInput {
   collectedOn?: string
   shippedOn?: string
   arrivedOn?: string
+  /** A ETA do despachante: medida, e por isso manda sobre as duas contas. */
+  etaOn?: string
+  etdOn?: string
   /** A âncora do plano: amostra aprovada, ou a confirmação quando não houve. */
   planFrom?: string
   today?: string

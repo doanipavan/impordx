@@ -70,6 +70,11 @@ const CAMPOS = [
   'salesperson_name', 'sample_approved_at', 'order_confirmed_at',
   'delivery_date', 'arrived_at',
   'client:clients(name,email)',
+  // A rotina roda com a service role, que passa por cima do RLS: `card_shipping`
+  // é só-Redantex no banco e aqui é lida de propósito. O email vai para os
+  // quatro endereços de `report_recipients`, todos da Redantex — nenhum
+  // fornecedor recebe esta mensagem.
+  'shipping:card_shipping(etd,eta)',
 ].join(',')
 
 async function destinatarios(): Promise<string[]> {
