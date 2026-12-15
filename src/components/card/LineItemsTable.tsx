@@ -316,18 +316,45 @@ export function LineItemsTable({ card, readonly }: LineItemsTableProps) {
         fileFields = { file_url: null, file_name: null }
       }
 
-      await updateItem.mutateAsync({ id, cardId: card.id, ...editValues,
-        ...(fileFields as Partial<CardItem>),
-        unit_price_usd: parsePrice(editPrice), sale_price_brl: parsePrice(editSale) })
+      // Campo em branco vira `null`, não `undefined`. `undefined` some no
+      // JSON e o apagar não acontecia: era impossível tirar um preço depois de
+      // pôr. E quando a edição não mexia em mais nada — o caso comum numa
+      // linha sem preço de compra — o corpo do PATCH saía vazio, e um PATCH
+      // vazio é recusado antes de chegar à tabela.
+      const updates: Record<string, unknown> = {
+        ...editValues, ...fileFields,
+        unit_price_usd: parsePrice(editPrice) ?? null,
+      }
+
+      // O preço de venda mora em `card_item_pricing`, tabela própria e política
+      // própria. Só é tocado quando há o que gravar ou o que corrigir: escrever
+      // um nulo em toda edição encheria a tabela de linhas vazias e faria cada
+      // salvamento depender de uma política que a edição nem precisava.
+      const anterior = items.find(i => i.id === id)
+      const mexeuNaVenda = editSale.trim() !== '' || anterior?.sale_price_brl != null
+
+      try {
+        await updateItem.mutateAsync({ id, cardId: card.id, ...(updates as Partial<CardItem>),
+          ...(mexeuNaVenda ? { sale_price_brl: parsePrice(editSale) ?? null } : {}) })
+      } catch (err) {
+        // Três escritas em três tabelas, cada uma com a sua política: dizer
+        // qual delas recusou é a diferença entre consertar e adivinhar.
+        throw new Error(`item: ${errorText(err) ?? 'recusado sem mensagem'}`)
+      }
 
       // A divisão vai para a tabela separada, nunca para `card_items`: lá a
       // política de SELECT deixa o fornecedor ler a linha inteira.
-      if (showFunding) {
-        await saveItemFunding.mutateAsync({
-          cardId: card.id, itemId: id,
-          bank_price_usd: parsePrice(editBank) ?? null,
-          prepaid: editPrepaid,
-        })
+      const temDivisao = parsePrice(editBank) !== undefined || editPrepaid
+      if (showFunding && (temDivisao || itemFunding[id])) {
+        try {
+          await saveItemFunding.mutateAsync({
+            cardId: card.id, itemId: id,
+            bank_price_usd: parsePrice(editBank) ?? null,
+            prepaid: editPrepaid,
+          })
+        } catch (err) {
+          throw new Error(`divisão bancária: ${errorText(err) ?? 'recusada sem mensagem'}`)
+        }
       }
 
       // A URL assinada é guardada por id do item e só é pedida uma vez. Sem
@@ -342,8 +369,13 @@ export function LineItemsTable({ card, readonly }: LineItemsTableProps) {
         })
       }
       closeEdit()
-    } catch {
-      toast('Failed to update item', 'error')
+    } catch (err) {
+      // Era `catch { toast('Failed to update item') }`. A mensagem de verdade
+      // ia para o lixo, e com ela a única pista de por que a linha não salva —
+      // é a armadilha que o CLAUDE.md descreve, e custou uma sessão inteira de
+      // chute aqui.
+      console.error('Failed to update item:', err)
+      toast(errorText(err) ?? 'Failed to update item', 'error')
     }
   }
 

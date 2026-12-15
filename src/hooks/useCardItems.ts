@@ -73,8 +73,13 @@ export function useAddCardItem() {
 export function useUpdateCardItem() {
   const qc = useQueryClient()
   return useMutation({
+    // `sale_price_brl` aceita `null` de propósito: é assim que um preço de
+    // venda é apagado. `undefined` sumiria no JSON e o campo ficaria como
+    // estava, que foi o bug de não conseguir limpar um preço já lançado.
     mutationFn: async ({ id, cardId, sale_price_brl, ...updates }:
-      Partial<CardItem> & { id: string; cardId: string }) => {
+      Partial<Omit<CardItem, 'sale_price_brl'>> & {
+        id: string; cardId: string; sale_price_brl?: number | null
+      }) => {
       const { error } = await supabase.from('card_items').update(updates).eq('id', id)
       if (error) throw error
       if (sale_price_brl !== undefined) {
