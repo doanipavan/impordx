@@ -1,4 +1,4 @@
-import { ReactNode, useEffect } from 'react'
+import { ReactNode, useEffect, useRef } from 'react'
 import { X } from 'lucide-react'
 import { cn } from '../../lib/utils'
 import { Button } from './button'
@@ -12,17 +12,25 @@ interface DialogProps {
 }
 
 export function Dialog({ open, onClose, children, size = 'md', title }: DialogProps) {
+  // `onClose` é quase sempre uma arrow escrita no JSX, ou seja, uma função nova
+  // a cada render de quem monta o diálogo. Com ela na lista de dependências o
+  // efeito rodava inteiro a cada render — e a limpeza junto, devolvendo
+  // `body.overflow` ao normal enquanto o diálogo ainda estava aberto. Guardada
+  // numa ref, a tecla Esc continua chamando a versão mais recente e o efeito
+  // passa a depender só de abrir e fechar, que é o que ele realmente observa.
+  const closeRef = useRef(onClose)
+  closeRef.current = onClose
+
   useEffect(() => {
-    const handleKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
-    if (open) {
-      document.addEventListener('keydown', handleKey)
-      document.body.style.overflow = 'hidden'
-    }
+    if (!open) return
+    const handleKey = (e: KeyboardEvent) => { if (e.key === 'Escape') closeRef.current() }
+    document.addEventListener('keydown', handleKey)
+    document.body.style.overflow = 'hidden'
     return () => {
       document.removeEventListener('keydown', handleKey)
       document.body.style.overflow = ''
     }
-  }, [open, onClose])
+  }, [open])
 
   if (!open) return null
 
