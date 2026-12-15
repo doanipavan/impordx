@@ -1,13 +1,17 @@
 import { useState } from 'react'
 import { X, Trash2, Copy, DollarSign, Package, Layers, Paintbrush, Tag, Hash } from 'lucide-react'
 import { Card, BoardType, BOARD_COLUMNS, CardStatus, STATUS_COLORS, PRIORITY_LABELS, PRIORITY_COLORS , statusLabel } from '../../types'
-import { useUpdateCard, useMoveCard, useDeleteCard, useCreateCard, useReturnToSamples } from '../../hooks/useCards'
+import { useUpdateCard, useMoveCard, useDeleteCard, useReturnToSamples } from '../../hooks/useCards'
+import { useDuplicateCard } from '../../hooks/useDuplicateCard'
+import { useSuppliers } from '../../hooks/useSupplierFilter'
+import { useCardItems } from '../../hooks/useCardItems'
 import { useAuth } from '../../hooks/useAuth'
 import { useToast } from '../ui/toast'
 import { Button } from '../ui/button'
 import { Badge } from '../ui/badge'
 import { Avatar } from '../ui/avatar'
 import { Select } from '../ui/select'
+import { Dialog } from '../ui/dialog'
 import { Separator } from '../ui/label'
 import { CommentThread } from '../comments/CommentThread'
 import { AttachmentPanel } from '../attachments/AttachmentPanel'
@@ -40,9 +44,13 @@ export function CardModal({ card, board, onClose }: CardModalProps) {
   const [confirmReturn, setConfirmReturn] = useState(false)
   const returnToSamples = useReturnToSamples()
   const [editing, setEditing] = useState(false)
+  const [duplicating, setDuplicating] = useState(false)
+  const [pickedSupplier, setPickedSupplier] = useState('')
   const moveCard = useMoveCard()
   const deleteCard = useDeleteCard()
-  const createCard = useCreateCard()
+  const duplicateCard = useDuplicateCard()
+  const { data: suppliers = [] } = useSuppliers()
+  const { data: cardItems = [] } = useCardItems(card.id)
   const { user } = useAuth()
   const toast = useToast()
   useRecordView(card.id) // record that this user viewed the card
@@ -61,40 +69,23 @@ export function CardModal({ card, board, onClose }: CardModalProps) {
     }
   }
 
+  // Quem duplica está quase sempre pedindo a mesma peça ao outro fornecedor, e
+  // é o `supplier_id` que decide qual conta enxerga o card. Por isso a escolha
+  // é feita antes de copiar, e não depois, dentro do card novo.
   async function handleDuplicate() {
     try {
-      await createCard.mutateAsync({
-        board,
-        status: card.status,
-        title: card.title + ' (copy)',
-        priority: card.priority,
-        client_name: card.client_name,
-        collection: card.collection,
-        quantity: card.quantity,
-        value_usd: card.value_usd,
-        deadline: card.deadline,
-        description: card.description,
-        outside_material: card.outside_material,
-        inside_material: card.inside_material,
-        // Vinham de carona dentro de description até a 041, então duplicar os
-        // levava sem que ninguém tivesse escrito isto. Agora precisa estar aqui.
-        outside_material_code: card.outside_material_code,
-        inside_material_code: card.inside_material_code,
-        logo_color: card.logo_color,
-        logo_technique: card.logo_technique,
-        logo_technique_outside: card.logo_technique_outside,
-        logo_technique_inside: card.logo_technique_inside,
-        logo_text_outside: card.logo_text_outside,
-        logo_text_inside: card.logo_text_inside,
-        logo_color_outside: card.logo_color_outside,
-        logo_color_inside: card.logo_color_inside,
-        reference_code: card.reference_code,
-        supplier_ref: card.supplier_ref,
+      const { card: novo, items } = await duplicateCard.mutateAsync({
+        card, board, supplierId: pickedSupplier || undefined,
       })
-      toast('Card duplicated', 'success')
+      toast(items > 0
+        ? `${novo.ref_number} created with ${items} item${items === 1 ? '' : 's'}`
+        : `${novo.ref_number} created`, 'success')
+      setDuplicating(false)
       onClose()
-    } catch {
-      toast('Failed to duplicate card', 'error')
+    } catch (err) {
+      // A cópia tem dois passos e o segundo pode falhar sozinho. Engolir a
+      // mensagem aqui deixaria um card novo e vazio sem explicação nenhuma.
+      toast(errorText(err) ?? 'Failed to duplicate card', 'error')
     }
   }
 
@@ -189,7 +180,7 @@ export function CardModal({ card, board, onClose }: CardModalProps) {
                 <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/><line x1="10" y1="12" x2="14" y2="12"/></svg>
               </Button>
             )}
-            <Button variant="ghost" size="icon" onClick={handleDuplicate} title="Duplicate card">
+            <Button variant="ghost" size="icon" onClick={() => { setPickedSupplier(''); setDuplicating(true) }} title="Duplicate card">
               <Copy className="h-4 w-4" />
             </Button>
             <Button variant="ghost" size="icon" onClick={handleCopyLink} title="Copy link">
@@ -476,6 +467,44 @@ export function CardModal({ card, board, onClose }: CardModalProps) {
       {editing && (
         <EditCardModal card={card} board={board} onClose={() => setEditing(false)} />
       )}
+
+      <Dialog open={duplicating} onClose={() => { if (!duplicateCard.isPending) setDuplicating(false) }}
+        size="sm" title="Duplicate card">
+        <div className="space-y-4">
+          <p className="text-sm text-muted-foreground">
+            The copy keeps the specification — {cardItems.length === 1
+              ? '1 line item'
+              : `${cardItems.length} line items`}, materials, logo and sizes.
+            Unit prices are left empty, and the reference number is new.
+          </p>
+
+          {/* Um login de fornecedor recebe uma linha só na tabela `suppliers`
+              (policy da 032), então não há o que escolher e a cópia continua
+              sendo dele. */}
+          {suppliers.length > 1 && (
+            <div className="space-y-1.5">
+              <label htmlFor="dup-supplier" className="text-sm font-medium">Supplier</label>
+              <Select id="dup-supplier" value={pickedSupplier}
+                onChange={(e) => setPickedSupplier(e.target.value)}>
+                <option value="">Same as this card{supplierNameOf(card)
+                  ? ` — ${supplierNameOf(card)}` : ''}</option>
+                {suppliers.map((s) => (
+                  <option key={s.id} value={s.id}>{s.short_name ?? s.name}</option>
+                ))}
+              </Select>
+              <p className="text-xs text-muted-foreground">
+                This decides which supplier account can open the new card.
+              </p>
+            </div>
+          )}
+
+          <div className="flex justify-end gap-2 pt-1">
+            <Button variant="ghost" onClick={() => setDuplicating(false)}
+              disabled={duplicateCard.isPending}>Cancel</Button>
+            <Button onClick={handleDuplicate} loading={duplicateCard.isPending}>Duplicate</Button>
+          </div>
+        </div>
+      </Dialog>
     </div>
   )
 }

@@ -139,6 +139,24 @@ an empty map and the blue leg simply does not exist for them. Test:
 in UTC instead of São Paulo — a link sent at 00:56 UTC was sent the previous
 evening in Brazil, and the span was one day short.
 
+**Duplicating a card copies the specification, and the list of what that means
+lives in one file.** Doani duplicates to quote the same piece with DEQI *and*
+Sconcept, so the copy carries the spec and the items while the purchase price,
+the documents and every clock stay behind — `COPIED_FIELDS` / `DROPPED_FIELDS`
+in `src/lib/cardCopy.ts`. It was a hand-written list inside the button until
+Dec 2026 and had already gone stale twice: the material codes were added in 041
+and never appended, and `size`, `tags`, `logo_positions`, `client_id` and the
+salesperson were never there at all. **The items were not copied at all** — a
+27-line card opened empty and the duplication looked like it had worked.
+`scripts/check-card-copy.ts` reads `information_schema` and fails on any column
+of `cards` that is in neither list, so **a new column has to be classified**,
+and it checks every field the copy writes against the real `card_items` and
+`card_item_pricing` columns. The supplier is chosen in the dialog before
+copying, because `supplier_id` is what decides which supplier account can open
+the card at all; an empty string there means "the same as this card", not "no
+supplier", and `??` instead of `||` would have shipped a card neither account
+could see.
+
 **A piece keeps one reference number for life.** `allocate_card_ref` mints
 `2026-10014` once and it survives promotion: `QUO-2026-10014` → `SMP-` → `ORD-`,
 with `-R2` for a repeat run. Never generate refs client-side.
