@@ -1,12 +1,13 @@
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { MessageSquare, Paperclip, AlertCircle, Calendar, Clock, CalendarClock, Package, User } from 'lucide-react'
+import { MessageSquare, Paperclip, AlertCircle, Calendar, Clock, CalendarClock, Package, User, ShieldAlert } from 'lucide-react'
 import { DestinationSummary, DESTINATION_LABEL, DESTINATION_CHIP } from '../../lib/itemDestination'
 import { Card, PRIORITY_COLORS, STATUS_COLORS, salespersonLabel, statusLabel, isPlacedOnward } from '../../types'
 import { Avatar } from '../ui/avatar'
 import { Badge } from '../ui/badge'
 import { cn, formatDate, isOverdue, isDueSoon, dueDateFor, cardAge, sampleSla, deliverySlip, supplierAccent, supplierNameOf } from '../../lib/utils'
 import { useSupplierFilter } from '../../hooks/useSupplierFilter'
+import { useOpenDisputeCards } from '../../hooks/useDisputes'
 
 interface KanbanCardProps {
   card: Card
@@ -45,6 +46,9 @@ export function KanbanCard({ card, onClick, isDragging, destination }: KanbanCar
   // The badge earns its space only when more than one supplier is on screen.
   const [supplierFilter] = useSupplierFilter()
   const supplierBadge = supplierFilter === 'all' ? supplierNameOf(card) : undefined
+  // One shared query behind every card on the board, not one per card.
+  const { data: emDisputaIds } = useOpenDisputeCards()
+  const emDisputa = emDisputaIds?.has(card.id) ?? false
   const isOrder = card.board === 'orders'
   // Só existe a partir de Placed — antes disso a proforma ainda não foi
   // emitida, e nenhum dos oito pedidos anteriores a essa etapa tem uma.
@@ -107,6 +111,15 @@ export function KanbanCard({ card, onClick, isDragging, destination }: KanbanCar
           <span className="text-[10px] text-red-700 truncate">
             was {formatDate(slip.promised)}
           </span>
+        </div>
+      )}
+
+      {/* Uma disputa aberta, à vista no quadro. Sem isto ela só existe para
+          quem abre o card, o que é quase o mesmo que não existir. */}
+      {emDisputa && (
+        <div className="flex items-center gap-1 mb-1.5 rounded border border-amber-300 bg-amber-50 px-1.5 py-0.5 w-fit">
+          <ShieldAlert className="h-3 w-3 text-amber-600 shrink-0" />
+          <span className="text-[10px] font-semibold text-amber-800">In dispute</span>
         </div>
       )}
 

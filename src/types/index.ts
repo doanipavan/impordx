@@ -182,10 +182,56 @@ export interface Comment {
   user_id: string
   user?: User
   parent_id?: string
+  /**
+   * Null is the card's own thread; filled is that dispute's thread. They share
+   * one table, so a query for the card thread has to ask for null or the two
+   * conversations come back mixed. Migration 073.
+   */
+  dispute_id?: string | null
   body: string
   edited: boolean
   created_at: string
   updated_at: string
+}
+
+export type DisputeStatus = 'Open' | 'Agreed' | 'Resolved' | 'Dropped'
+
+/**
+ * A quality problem on a card, what was agreed and whether it was honoured.
+ *
+ * The card does not leave its board — the Disputes screen is a view over the
+ * same orders, the way Finance is. Everything here is readable by the card's
+ * supplier, on purpose: they negotiated the credit, it is their money. Nothing
+ * in reais lives here, because reais is margin.
+ */
+export interface Dispute {
+  id: string
+  card_id: string
+  card_item_id?: string | null
+  status: DisputeStatus
+  problem: string
+  quantity?: number | null
+  /** The agreed discount, in dollars. Finance subtracts it; item prices are never rewritten. */
+  credit_usd?: number | null
+  replacement_qty?: number | null
+  /** Deliberately not wired to the delivery clock — see migration 073. */
+  replacement_eta?: string | null
+  opened_by?: string | null
+  opened_at: string
+  resolved_by?: string | null
+  resolved_at?: string | null
+  created_at: string
+  updated_at: string
+  opener?: { full_name: string } | null
+  card?: {
+    id: string
+    ref_number?: string
+    title: string
+    board: BoardType
+    status: CardStatus
+    client_name?: string
+    supplier?: { short_name?: string } | null
+  } | null
 }
 
 export interface Attachment {
@@ -205,9 +251,10 @@ export interface Attachment {
   approval_note?: string
   // One review mechanic for two kinds of document: a digital sample, and the
   // proforma invoice. Redantex judges; a rejection carries its reason.
-  // Every upload since 21 Sep 2026 carries one of four (migration 045); older
-  // files may have none. Only sample and pi get a review_status.
-  kind?: 'reference' | 'sample' | 'pi' | 'quotation' | null
+  // Every upload since 21 Sep 2026 carries a category (migration 045); older
+  // files may have none. Only sample and pi get a review_status — 'defect'
+  // arrived with disputes (073) and is evidence, not something to approve.
+  kind?: 'reference' | 'sample' | 'pi' | 'quotation' | 'defect' | null
   review_status?: 'pending' | 'approved' | 'rejected' | null
   reviewed_at?: string
   reviewed_by?: string
@@ -401,6 +448,25 @@ export const STATUS_COLORS: Record<CardStatus, string> = {
   // Os dois são verdes: no vocabulário de cor do hub, verde é concluído.
   Shipped: DONE,
   Arrived: DONE,
+}
+
+/**
+ * A dispute reads in the same three families as everything else: waiting or
+ * closed is neutral, running is amber, done is green. No red — red is Overdue,
+ * and a dispute under negotiation is work in progress, not an alarm.
+ */
+export const DISPUTE_STATUS_COLORS: Record<DisputeStatus, string> = {
+  Open: ACTIVE,
+  Agreed: ACTIVE,
+  Resolved: DONE,
+  Dropped: WAITING,
+}
+
+export const DISPUTE_STATUS_HINTS: Record<DisputeStatus, string> = {
+  Open: 'Raised with the supplier, no agreement yet',
+  Agreed: 'A credit or a replacement was agreed, still to be honoured',
+  Resolved: 'The agreement was honoured',
+  Dropped: 'Closed with no claim',
 }
 
 export const PRIORITY_COLORS: Record<Priority, string> = {

@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   Bell, Check, ArrowLeft, AtSign, MessageSquare, Paperclip, ArrowRight,
-  CalendarClock, BellOff, CheckCheck,
+  CalendarClock, BellOff, CheckCheck, ShieldAlert,
 } from 'lucide-react'
 import {
   useNotifications, useMarkNotificationRead, useMarkManyRead, useSweepRead,
@@ -42,6 +42,7 @@ const ICONES: Record<Grupo, { icone: typeof Bell; cor: string }> = {
   Stages: { icone: ArrowRight, cor: 'bg-green-100 text-green-700' },
   Dates: { icone: CalendarClock, cor: 'bg-amber-100 text-amber-800' },
   Client: { icone: Check, cor: 'bg-orange-100 text-orange-700' },
+  Disputes: { icone: ShieldAlert, cor: 'bg-rose-100 text-rose-700' },
 }
 
 /** O autor, como o filtro o identifica. `null` é o sistema. */

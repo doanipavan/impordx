@@ -13,6 +13,7 @@ import { TimelinePage } from './pages/TimelinePage'
 import { NotificationsPage } from './pages/NotificationsPage'
 import { ArchivePage } from './pages/ArchivePage'
 import { FinancePage } from './pages/FinancePage'
+import { DisputesPage } from './pages/DisputesPage'
 import { SalesPage } from './pages/SalesPage'
 import { MeusPedidos } from './pages/MeusPedidos'
 import { TeamPage } from './pages/TeamPage'
@@ -75,6 +76,9 @@ function AppRoutes() {
       <Route path="/orders/:ref" element={<ProtectedRoute><OrdersPage /></ProtectedRoute>} />
       <Route path="/timeline" element={<ProtectedRoute><TimelinePage /></ProtectedRoute>} />
       <Route path="/finance" element={<ProtectedRoute><FinancePage /></ProtectedRoute>} />
+      {/* Aberta aos dois lados: a disputa existe para os dois conversarem, e o
+          que cada um lê é o banco que decide (migração 073). */}
+      <Route path="/disputes" element={<ProtectedRoute><DisputesPage /></ProtectedRoute>} />
       <Route path="/sales" element={<ProtectedRoute><SalesPage /></ProtectedRoute>} />
       <Route path="/notifications" element={<ProtectedRoute><NotificationsPage /></ProtectedRoute>} />
       <Route path="/archive" element={<ProtectedRoute><ArchivePage /></ProtectedRoute>} />

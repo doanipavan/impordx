@@ -10,13 +10,16 @@
  * nothing here needs to.
  */
 
-export type AttachmentKind = 'reference' | 'sample' | 'pi' | 'quotation'
+export type AttachmentKind = 'reference' | 'sample' | 'pi' | 'quotation' | 'defect'
 
 export const ATTACHMENT_KINDS: Array<{ id: AttachmentKind; label: string; hint: string }> = [
   { id: 'reference', label: 'Reference', hint: 'Artwork, logos, photos the piece is based on' },
   { id: 'sample', label: 'Sample', hint: 'The sample as made — goes to Redantex for approval' },
   { id: 'pi', label: 'PI', hint: 'The proforma invoice — goes to Redantex for approval' },
   { id: 'quotation', label: 'Quotation', hint: 'A price quotation' },
+  // Added with disputes (migration 073). A quality claim with no photograph
+  // convinces nobody on the other side, and these show inside the dispute.
+  { id: 'defect', label: 'Defect', hint: 'A photo of the quality problem — shows in the dispute' },
 ]
 
 /** The two categories that get a verdict. */

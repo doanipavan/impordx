@@ -21,6 +21,7 @@ import { OrderFulfilment } from './OrderFulfilment'
 import { ClientContact } from './ClientContact'
 import { PiPanel } from './PiPanel'
 import { FundingPanel } from './FundingPanel'
+import { DisputePanel } from './DisputePanel'
 import { EditCardModal } from './EditCardModal'
 import { CardMetaStrip } from './CardMetaStrip'
 import { useRecordView } from '../../hooks/useCardViews'
@@ -264,6 +265,11 @@ export function CardModal({ card, board, onClose }: CardModalProps) {
                     dela que ele tira o número — e porque a conferência entre
                     os dois é o ponto da tela. */}
                 {card.board === 'orders' && <FundingPanel card={card} />}
+
+                {/* A disputa de qualidade. Fica em Orders e em Samples: a peça
+                    vem errada nos dois, e numa amostra errada a conversa é a
+                    mesma. O card não sai do quadro — ver migração 073. */}
+                {(card.board === 'orders' || card.board === 'samples') && <DisputePanel card={card} />}
 
                 {/* Status change */}
                 {/* The clock for the stage the card is sitting in right now. */}

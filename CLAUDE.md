@@ -191,6 +191,39 @@ that means "no supplier at all". Deleting is not offered on purpose:
 that has orders and allows it for one created by mistake — switching off keeps
 the history either way.
 
+**A dispute is a view, not a fourth board.** A quality problem (migration 073)
+opens from a button inside the card and the card does not move: it stays in
+Orders or Samples with its PI, its balance and its arrival, and `/disputes`
+lists the same cards from another angle, the way Finance does. A fourth `board`
+value would drop the order out of the Timeline, out of Finance and out of the
+daily panorama — the hole that swallowed a R$ 95.600 order in the Sales panel —
+and the order is still real while it is being argued about. The board marks it
+instead, from `useOpenDisputeCards`.
+
+Three things the table's shape is deciding. **The agreement is a new line, never
+a corrected price**: `credit_usd` is the abatement, and Finance subtracts it,
+because lowering `unit_price_usd` would rewrite a proforma already issued and
+already paid 40% against — the same reason `close_card_payment` refuses to
+rewrite what was paid. **Everything in `disputes` is readable by that card's
+supplier**, on purpose: they negotiated the credit, it is their money. So
+nothing in reais goes in the table, and `check-disputes.ts` fails on any column
+whose name smells of it — the day the cost to Redantex has to be recorded, the
+place is its own table with its own policy, as the per-item sale price in 025.
+**The replacement date is deliberately not wired to the delivery clock**: that
+clock has two readers that do not import each other, and a third consumer needs
+both halves plus a line in the report check.
+
+The dispute's thread is the card's `comments` table with a `dispute_id` — one
+column instead of a second chat, so mentions, notifications and the supplier's
+own access come already built. The price is a filter that cannot be forgotten:
+**`useComments` must ask for `dispute_id is null`** or the card's thread shows
+the dispute's messages mixed into it, and the two hooks must not share a channel
+name. Test: `node_modules/.bin/jiti scripts/check-disputes.ts`, which proves
+with two different supplier logins that one reads its own dispute, the other
+cannot tell it exists, and the supplier can reply but cannot write the
+agreement — the insert refusing with 42501 and the update refusing with no row
+and no error, both translated in `useDisputes`.
+
 **Notifications are raised by triggers, not the client.** `notify_on_comment`
 and `notify_on_status_change`. Both swallow their own failures on purpose: a
 notification must never be the reason a comment or a move fails to save.

@@ -87,7 +87,7 @@ export function groupByDay<T extends Timed>(items: T[], today: string): DayGroup
  * mudou" interessa a quem escreveu o gatilho, não a quem está procurando o
  * que perdeu.
  */
-export const GRUPOS = ['Mentions', 'Comments', 'Files', 'Stages', 'Dates', 'Client'] as const
+export const GRUPOS = ['Mentions', 'Comments', 'Files', 'Stages', 'Dates', 'Client', 'Disputes'] as const
 export type Grupo = typeof GRUPOS[number]
 
 const DE_TIPO: Record<string, Grupo> = {
@@ -100,6 +100,9 @@ const DE_TIPO: Record<string, Grupo> = {
   due_soon: 'Dates',
   client_approved: 'Client',
   client_changes: 'Client',
+  // Sem esta linha o aviso de disputa não pertence a grupo nenhum, e sai de
+  // todos os filtros da barra — visível só em "All", que é quase invisível.
+  dispute: 'Disputes',
 }
 
 export function grupoDe(type?: string | null): Grupo | null {

@@ -2,7 +2,8 @@ import { ReactNode, useState, useEffect } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import {
   LayoutDashboard, MessageSquare, Package, ShoppingCart, ChartGantt, Bell, Archive,
-  Users, Settings, ChevronLeft, ChevronRight, LogOut, Menu, Search, Wallet, TrendingUp
+  Users, Settings, ChevronLeft, ChevronRight, LogOut, Menu, Search, Wallet, TrendingUp,
+  ShieldAlert
 } from 'lucide-react'
 import { cn } from '../../lib/utils'
 import { Clocks } from './Clocks'
@@ -21,6 +22,10 @@ const NAV = [
   // Right under Orders: it is the same orders, drawn against time. Suppliers
   // get it too — they see their production leg there, as they did on the board.
   { to: '/timeline', icon: ChartGantt, label: 'Timeline' },
+  // Os dois lados entram aqui: a disputa de qualidade existe justamente para
+  // Redantex e fornecedor conversarem. Cada login lê as suas, e isso é do
+  // banco — a tela não filtra nada (migração 073).
+  { to: '/disputes', icon: ShieldAlert, label: 'Disputes' },
   { to: '/notifications', icon: Bell, label: 'Notifications', badge: true },
   { to: '/archive', icon: Archive, label: 'Archive' },
 ]
