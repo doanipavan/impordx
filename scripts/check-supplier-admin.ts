@@ -46,14 +46,51 @@ check('Sconcept continua violeta', supplierAccent('Sconcept').dot, 'bg-violet-60
 check('card sem fornecedor fica cinza', supplierAccent(null).dot, 'bg-slate-400')
 check('fornecedor novo não fica cinza',
   supplierAccent('Nacional').dot === 'bg-slate-400', false)
-// Dois nomes diferentes podem cair na mesma cor quando houver mais
-// fornecedores que cores — estes dois não caem, e é o par que o Marcus pediu.
-check('dois fornecedores novos não ficam iguais',
-  supplierAccent('Fornecedor A').dot === supplierAccent('Fornecedor B').dot, false)
-// A cor segue o nome, não a posição na lista: cadastrar um terceiro não pode
-// repintar os dois que já estavam lá.
+// A cor segue o nome, não a posição na lista: cadastrar um quinto não pode
+// repintar os quatro que já estavam lá.
 check('a cor não muda com maiúsculas',
   supplierAccent('nacional').dot, supplierAccent('Nacional').dot)
+
+// Duas cores só são duas cores se dá para separá-las olhando.
+//
+// A conta é a distância em OKLab ×100, e o piso de 15 é o mesmo que um
+// validador de paleta usa para visão normal. Foi ele que pegou o erro: DJ
+// tinha nascido ciano, a 5,6 do azul da DEQI, e Noma fúcsia, a 14,0 do
+// violeta da Sconcept — quatro fornecedores que no Gantt eram dois pares.
+// A paleta de status (verde, âmbar, vermelho, neutro) está fora do jogo, e o
+// que sobra é estreito, então isto precisa ser medido a cada cor nova.
+const PISO = 15
+const srgb = (v: number) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4 }
+function oklab(hex: string): [number, number, number] {
+  const r = srgb(parseInt(hex.slice(1, 3), 16))
+  const g = srgb(parseInt(hex.slice(3, 5), 16))
+  const b = srgb(parseInt(hex.slice(5, 7), 16))
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b)
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b)
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b)
+  return [0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s,
+          1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s,
+          0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s]
+}
+function distancia(a: string, b: string): number {
+  const x = oklab(a), y = oklab(b)
+  return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]) * 100
+}
+
+const NOMEADOS = ['DEQI', 'Sconcept', 'DJ', 'Noma']
+const perto: string[] = []
+for (let i = 0; i < NOMEADOS.length; i++) {
+  for (let j = i + 1; j < NOMEADOS.length; j++) {
+    const d = distancia(supplierAccent(NOMEADOS[i]).stroke, supplierAccent(NOMEADOS[j]).stroke)
+    if (d < PISO) perto.push(`${NOMEADOS[i]}×${NOMEADOS[j]} ${d.toFixed(1)}`)
+  }
+}
+check('nenhum par de fornecedores abaixo do piso de 15', perto, [])
+// E nenhum deles pode encostar no cinza de "card sem fornecedor", que é o
+// único outro significado que uma bolinha carrega.
+const noCinza = NOMEADOS.filter((n) =>
+  distancia(supplierAccent(n).stroke, supplierAccent(null).stroke) < PISO)
+check('nenhum encosta no cinza de "sem fornecedor"', noCinza, [])
 
 async function main() {
   const url = readFileSync(join(homedir(), '.rdx-db-url'), 'utf8').trim()

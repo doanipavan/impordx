@@ -142,6 +142,26 @@ const SUPPLIER_ACCENTS: Record<string, SupplierAccent> = {
     edge: 'border-l-violet-500',
     stroke: '#7c3aed',
   },
+  // Os dois brasileiros, 17 dez 2026. Escolhidos por medida e não por gosto:
+  // a família do status come verde, âmbar, vermelho e o neutro, e do que
+  // sobra quase tudo cai em cima do azul da DEQI ou do violeta da Sconcept.
+  // Ciano fica a 5,6 do azul e fúcsia a 14,0 do violeta, num piso de 15 —
+  // seriam dois pares, não quatro cores. Rosa e índigo escuro são os dois
+  // mais distantes que restam: nenhum par abaixo de 21,9.
+  DJ: {
+    dot: 'bg-pink-600',
+    chip: 'bg-pink-50 text-pink-700 border-pink-200',
+    bar: 'bg-pink-500',
+    edge: 'border-l-pink-500',
+    stroke: '#db2777',
+  },
+  Noma: {
+    dot: 'bg-indigo-900',
+    chip: 'bg-indigo-50 text-indigo-800 border-indigo-200',
+    bar: 'bg-indigo-800',
+    edge: 'border-l-indigo-800',
+    stroke: '#312e81',
+  },
 }
 
 const UNKNOWN_ACCENT: SupplierAccent = {
@@ -156,32 +176,38 @@ const UNKNOWN_ACCENT: SupplierAccent = {
  * As cores de quem veio depois dos dois primeiros.
  *
  * O cinza acima é "card sem fornecedor", e precisa continuar significando só
- * isso: desde que fornecedor pode ser criado pelo Settings, dois novos
- * cadastrados no mesmo dia cairiam os dois no cinza e ficariam
- * indistinguíveis no quadro e no Gantt — que é justamente o que o acento
- * existe para evitar. Fora da paleta de status, como as duas de cima.
+ * isso: desde que fornecedor pode ser criado pelo Settings, um quinto
+ * cadastrado sem cor cairia no cinza e ficaria indistinguível de um card sem
+ * fornecedor nenhum.
+ *
+ * Isto é rede, não escolha. As quatro cores de verdade estão nomeadas acima,
+ * porque com a paleta de status fora do jogo sobra pouca coisa e a distância
+ * entre elas precisa ser medida uma a uma — `check-supplier-admin.ts` recusa
+ * qualquer par abaixo de 15. Ao cadastrar o quinto fornecedor, nomeie a cor
+ * dele lá em cima e rode o teste; estas três são só para ele não nascer
+ * cinza no intervalo, e duas delas encostam no azul e no violeta.
  */
 const EXTRA_ACCENTS: SupplierAccent[] = [
   {
-    dot: 'bg-indigo-600',
-    chip: 'bg-indigo-50 text-indigo-700 border-indigo-200',
-    bar: 'bg-indigo-500',
-    edge: 'border-l-indigo-500',
-    stroke: '#4f46e5',
+    dot: 'bg-teal-700',
+    chip: 'bg-teal-50 text-teal-800 border-teal-200',
+    bar: 'bg-teal-600',
+    edge: 'border-l-teal-600',
+    stroke: '#0f766e',
   },
   {
-    dot: 'bg-fuchsia-600',
-    chip: 'bg-fuchsia-50 text-fuchsia-700 border-fuchsia-200',
-    bar: 'bg-fuchsia-500',
-    edge: 'border-l-fuchsia-500',
-    stroke: '#c026d3',
+    dot: 'bg-fuchsia-900',
+    chip: 'bg-fuchsia-50 text-fuchsia-800 border-fuchsia-200',
+    bar: 'bg-fuchsia-800',
+    edge: 'border-l-fuchsia-800',
+    stroke: '#701a75',
   },
   {
-    dot: 'bg-cyan-600',
-    chip: 'bg-cyan-50 text-cyan-700 border-cyan-200',
-    bar: 'bg-cyan-500',
-    edge: 'border-l-cyan-500',
-    stroke: '#0891b2',
+    dot: 'bg-sky-900',
+    chip: 'bg-sky-50 text-sky-900 border-sky-200',
+    bar: 'bg-sky-800',
+    edge: 'border-l-sky-800',
+    stroke: '#0c4a6e',
   },
 ]
 
