@@ -152,9 +152,53 @@ const UNKNOWN_ACCENT: SupplierAccent = {
   stroke: '#94a3b8',
 }
 
+/**
+ * As cores de quem veio depois dos dois primeiros.
+ *
+ * O cinza acima é "card sem fornecedor", e precisa continuar significando só
+ * isso: desde que fornecedor pode ser criado pelo Settings, dois novos
+ * cadastrados no mesmo dia cairiam os dois no cinza e ficariam
+ * indistinguíveis no quadro e no Gantt — que é justamente o que o acento
+ * existe para evitar. Fora da paleta de status, como as duas de cima.
+ */
+const EXTRA_ACCENTS: SupplierAccent[] = [
+  {
+    dot: 'bg-indigo-600',
+    chip: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+    bar: 'bg-indigo-500',
+    edge: 'border-l-indigo-500',
+    stroke: '#4f46e5',
+  },
+  {
+    dot: 'bg-fuchsia-600',
+    chip: 'bg-fuchsia-50 text-fuchsia-700 border-fuchsia-200',
+    bar: 'bg-fuchsia-500',
+    edge: 'border-l-fuchsia-500',
+    stroke: '#c026d3',
+  },
+  {
+    dot: 'bg-cyan-600',
+    chip: 'bg-cyan-50 text-cyan-700 border-cyan-200',
+    bar: 'bg-cyan-500',
+    edge: 'border-l-cyan-500',
+    stroke: '#0891b2',
+  },
+]
+
+/**
+ * A cor sai do nome, não da ordem da lista: ordenar por nome curto, ligar e
+ * desligar ou cadastrar um terceiro não pode repintar quem já estava lá — é a
+ * mesma razão pela qual a cor segue a entidade e nunca o posto dela.
+ */
+function extraAccent(shortName: string): SupplierAccent {
+  let soma = 0
+  for (const ch of shortName.toLowerCase()) soma += ch.charCodeAt(0)
+  return EXTRA_ACCENTS[soma % EXTRA_ACCENTS.length]
+}
+
 export function supplierAccent(shortName?: string | null): SupplierAccent {
   if (!shortName) return UNKNOWN_ACCENT
-  return SUPPLIER_ACCENTS[shortName] ?? UNKNOWN_ACCENT
+  return SUPPLIER_ACCENTS[shortName] ?? extraAccent(shortName)
 }
 
 /** An unknown supplier reads as DEQI, which is what every card meant before 031. */

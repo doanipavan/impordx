@@ -172,6 +172,25 @@ its own table with its own policy: `card_item_pricing` is the worked example
 DEQI sees only their 60-day production leg — the shipping leg to Brazil is
 withheld, on the board and inside the card.
 
+**A supplier row is a label; the login is what isolates.** Suppliers are
+created in Settings since Dec 2026 (`Suppliers.tsx`), by `admin` only — the
+policy raises `42501` on the insert and that message reaches the browser
+verbatim unless the hook translates it, while the *update* refuses by
+returning no row at all, with no error. Both halves are in
+`useCreateSupplier`/`useUpdateSupplier`, and `scripts/check-supplier-admin.ts`
+proves each with the real logins in a rolled-back transaction. Creating the
+row grants nobody anything: what a supplier account may read is decided by
+`users.supplier_id`, which only exists once someone creates the account.
+Two things do **not** follow a new row: the name is not in `SUPPLIER_CLOCKS`,
+so the card is read with DEQI's rule — 60 days of production plus 60 to Brazil
+from sample approval, which is wrong by construction for a domestic supplier
+with no voyage; and only DEQI and Sconcept have a colour, so the rest are
+hashed onto `EXTRA_ACCENTS` by short name rather than all landing on the grey
+that means "no supplier at all". Deleting is not offered on purpose:
+`cards.supplier_id` has no cascade, so the database refuses it for a supplier
+that has orders and allows it for one created by mistake — switching off keeps
+the history either way.
+
 **Notifications are raised by triggers, not the client.** `notify_on_comment`
 and `notify_on_status_change`. Both swallow their own failures on purpose: a
 notification must never be the reason a comment or a move fails to save.

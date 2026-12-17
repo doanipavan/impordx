@@ -4,6 +4,7 @@ import { useAuth } from '../hooks/useAuth'
 import { useToast } from '../components/ui/toast'
 import { Button } from '../components/ui/button'
 import { Salespeople } from '../components/settings/Salespeople'
+import { Suppliers } from '../components/settings/Suppliers'
 import { Recipients } from '../components/settings/Recipients'
 import { Schedules } from '../components/settings/Schedules'
 import { FailedNotices } from '../components/settings/FailedNotices'
@@ -123,6 +124,8 @@ export function SettingsPage() {
         <Schedules />
 
         <Salespeople />
+
+        <Suppliers />
       </div>
     </div>
   )
