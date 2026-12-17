@@ -283,11 +283,27 @@ function's own `job_runs` line.
 - **Deadlines show a day early** for the Brazilian side. Deferred deliberately —
   the obvious fix (pinning to São Paulo) breaks the supplier's view instead.
 - **Notifications are in-app only.** No email, no push. Closed tab, no signal.
-- **`012_suppliers.sql` is written but not applied.** Multi-supplier isolation;
-  until it runs, a second supplier would read DEQI's prices and artwork.
-- **`value_brl` is hidden in the UI, not protected.** The cards table is
-  readable in full by any authenticated user, so the supplier can read the
-  sale margin through the API. The real fix is the one applied to the per-item
+- ~~`012_suppliers.sql` is written but not applied.~~ **Closed, and this entry
+  was wrong.** The file never ran as a file, but everything in it exists —
+  built by hand in the dashboard as 031/032: the `suppliers` table, the unique
+  index on `lower(short_name)`, `supplier_id` on `cards` and on `users`, and
+  the policies built on `current_user_is_redantex()` / `current_user_supplier()`.
+  Isolation is by **role**: `admin`/`member` is Redantex and reads everything,
+  `viewer` reads only rows whose `supplier_id` is its own. Measured 17 Dec 2026
+  with the real logins, each asking the database as itself: DEQI 74 cards, the
+  two suppliers added that day 0 each, and every one of them 0 sale prices, 0
+  shipping rows, 0 clients and exactly 1 supplier row — their own. **The trap
+  that remains is the role, not the policy**: a login created in the dashboard
+  is born `member`, which *is* Redantex, so a supplier account reads every
+  price of every supplier until someone sets `role = 'viewer'` and
+  `supplier_id`. That happened on both accounts created on 17 Dec. Artwork is
+  the exception and is its own entry below — the `attachments` bucket is
+  public, so files are protected by nothing.
+- **`value_brl` is hidden in the UI, not protected.** RLS filters rows, not
+  columns, so a supplier reads every column of **its own** cards — the sale
+  margin included — through the API. (The row filter is real since 031: it is
+  the other suppliers' cards they cannot see, not their own columns.) The real
+  fix is the one applied to the per-item
   sale price in 025 — its own table with its own policy. Doani chose speed for
   the card-level field; it is still open.
 - **The `attachments` storage bucket is public.** The client dutifully mints
