@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="pt-BR" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="google" content="notranslate">
+<title>Manual do RDX Supplier Hub</title>
+<meta name="claude:search" content="Manual de uso em português do RDX Supplier Hub, o sistema de kanban que a Redantex usa com seus fornecedores para tocar cotações, amostras e pedidos. Explica tela por tela: os três quadros e seus status, o card por dentro, arquivos, aprovação de arte pelo cliente, disputas de qualidade, pagamento ao fornecedor, o cálculo do prazo de entrega e o que cada papel enxerga. Documento de referência, com sumário, tabelas e avisos.">
+<meta name="description" content="Manual de uso do RDX Supplier Hub — Redantex.">
+
+<style>
+  :root {
+    --navy: #001849;
+    --gold: #b99553;
+    --ink: #1f2937;
+    --muted: #64748b;
+    --line: #e2e8f0;
+    --wash: #f8fafc;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: #fff;
+    color: var(--ink);
+    font: 16px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .page { max-width: 860px; margin: 0 auto; padding: 0 28px 120px; }
+
+  header.capa {
+    background: var(--navy);
+    color: #fff;
+    padding: 56px 28px 48px;
+    margin-bottom: 44px;
+  }
+  header.capa .inner { max-width: 860px; margin: 0 auto; }
+  header.capa .eyebrow {
+    color: var(--gold); font-size: 12px; font-weight: 700;
+    letter-spacing: .22em; text-transform: uppercase; margin: 0 0 18px;
+  }
+  header.capa h1 {
+    font-size: 40px; line-height: 1.1; margin: 0 0 14px; font-weight: 600; letter-spacing: -.01em;
+  }
+  header.capa p { margin: 0; color: #cbd5e1; font-size: 16px; max-width: 58ch; }
+  header.capa .meta { margin-top: 26px; font-size: 13px; color: #94a3b8; }
+
+  h2 {
+    font-size: 23px; margin: 54px 0 14px; color: var(--navy); font-weight: 600;
+    padding-bottom: 8px; border-bottom: 2px solid var(--gold); letter-spacing: -.01em;
+  }
+  h2 .n { color: var(--gold); font-weight: 700; margin-right: 10px; font-size: 18px; }
+  h3 { font-size: 17px; margin: 30px 0 8px; color: var(--navy); font-weight: 600; }
+  p { margin: 0 0 14px; }
+  ul, ol { margin: 0 0 16px; padding-left: 22px; }
+  li { margin-bottom: 7px; }
+  strong { color: var(--navy); }
+  a { color: #1d4ed8; }
+
+  .ui {
+    font: 600 13px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    background: #eef2f7; color: var(--navy);
+    padding: 3px 7px; border-radius: 5px; white-space: nowrap;
+  }
+
+  table { width: 100%; border-collapse: collapse; margin: 6px 0 22px; font-size: 14.5px; }
+  th {
+    text-align: left; background: var(--wash); color: var(--navy);
+    font-size: 11px; letter-spacing: .09em; text-transform: uppercase;
+    padding: 9px 11px; border-bottom: 2px solid var(--line); font-weight: 700;
+  }
+  td { padding: 9px 11px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  td:first-child { white-space: nowrap; }
+  tr:last-child td { border-bottom: none; }
+
+  .chip {
+    display: inline-block; font-size: 12px; font-weight: 600;
+    padding: 2px 9px; border-radius: 999px; white-space: nowrap;
+  }
+  .neutro { background: #f1f5f9; color: #334155; }
+  .ambar  { background: #fffbeb; color: #b45309; }
+  .verde  { background: #f0fdf4; color: #15803d; }
+
+  .box {
+    border: 1px solid var(--line); border-left: 3px solid var(--gold);
+    background: var(--wash); border-radius: 0 8px 8px 0;
+    padding: 15px 18px; margin: 20px 0;
+  }
+  .box p:last-child { margin-bottom: 0; }
+  .box .rotulo {
+    display: block; font-size: 11px; font-weight: 700; letter-spacing: .12em;
+    text-transform: uppercase; color: var(--gold); margin-bottom: 7px;
+  }
+  .box.atencao { border-left-color: #dc2626; background: #fef2f2; }
+  .box.atencao .rotulo { color: #b91c1c; }
+
+  nav.sumario {
+    border: 1px solid var(--line); border-radius: 10px; padding: 20px 24px; background: var(--wash);
+  }
+  nav.sumario h2 { margin: 0 0 12px; border: none; font-size: 14px; letter-spacing: .1em; text-transform: uppercase; padding: 0; }
+  nav.sumario ol { columns: 2; column-gap: 34px; margin: 0; padding-left: 20px; font-size: 14.5px; }
+  nav.sumario li { margin-bottom: 5px; break-inside: avoid; }
+  nav.sumario a { color: var(--navy); text-decoration: none; }
+  nav.sumario a:hover { text-decoration: underline; }
+
+  footer {
+    margin-top: 64px; padding-top: 22px; border-top: 1px solid var(--line);
+    color: var(--muted); font-size: 13.5px;
+  }
+
+  @media (max-width: 640px) {
+    header.capa h1 { font-size: 30px; }
+    nav.sumario ol { columns: 1; }
+    .page { padding: 0 18px 80px; }
+    table { font-size: 13.5px; }
+    td:first-child { white-space: normal; }
+  }
+  @media print {
+    header.capa { padding: 34px 0; }
+    h2 { page-break-after: avoid; margin-top: 34px; }
+    table, .box, ul, ol { page-break-inside: avoid; }
+    nav.sumario { page-break-after: always; }
+    a { color: var(--ink); text-decoration: none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="capa">
+  <div class="inner">
+    <p class="eyebrow">Redantex &middot; Impo RDX</p>
+    <h1>Manual do RDX&nbsp;Supplier&nbsp;Hub</h1>
+    <p>Como o hub funciona, tela por tela: o caminho de uma peça da cotação ao
+       desembarque, o dinheiro, os prazos, os avisos — e o que cada pessoa enxerga.</p>
+    <p class="meta">Uso interno Redantex &middot; atualizado em 18 de dezembro de 2026</p>
+  </div>
+</header>
+
+<div class="page">
+
+<p>O hub é onde a Redantex e seus fornecedores tocam o mesmo pedido. Cada peça é
+um <strong>card</strong>, e o card atravessa três quadros — <strong>Quotes</strong>,
+<strong>Samples</strong>, <strong>Orders</strong> — sem nunca trocar de identidade.
+Tudo que acontece com ela fica no mesmo lugar: a conversa, os arquivos, o preço,
+a proforma, o pagamento, o prazo e, desde dezembro, a disputa de qualidade.</p>
+
+<p>A interface é toda em <strong>inglês</strong>, de propósito: o fornecedor lê a mesma
+tela que nós. As exceções são as páginas feitas para brasileiros — o painel de vendas,
+o link do vendedor e tudo que vai para o cliente final. Este manual é em português
+porque é para a equipe.</p>
+
+<nav class="sumario">
+  <h2>Sumário</h2>
+  <ol>
+    <li><a href="#entrar">Entrar, sair, quem é quem</a></li>
+    <li><a href="#tela">A tela por fora</a></li>
+    <li><a href="#caminho">O caminho de uma peça</a></li>
+    <li><a href="#quadros">Os três quadros e suas colunas</a></li>
+    <li><a href="#cores">O que as cores dizem</a></li>
+    <li><a href="#card">O card por dentro</a></li>
+    <li><a href="#itens">Itens e preços</a></li>
+    <li><a href="#arquivos">Arquivos e suas cinco categorias</a></li>
+    <li><a href="#aprovacao">A aprovação da arte pelo cliente</a></li>
+    <li><a href="#disputas">Disputas de qualidade</a></li>
+    <li><a href="#finance">Finance: o pagamento ao fornecedor</a></li>
+    <li><a href="#numerario">O numerário: banco e China</a></li>
+    <li><a href="#relogio">O relógio de entrega</a></li>
+    <li><a href="#timeline">Timeline</a></li>
+    <li><a href="#sales">Sales e o link do vendedor</a></li>
+    <li><a href="#notificacoes">Notificações</a></li>
+    <li><a href="#rotinas">Emails automáticos e rotinas</a></li>
+    <li><a href="#settings">Settings</a></li>
+    <li><a href="#archive">Archive: arquivar e excluir</a></li>
+    <li><a href="#planilhas">Importar e exportar</a></li>
+    <li><a href="#fornecedor">O que o fornecedor vê</a></li>
+    <li><a href="#limites">Limites conhecidos</a></li>
+  </ol>
+</nav>
+
+<!-- ─────────────────────────────────────────────────────────── -->
+<h2 id="entrar"><span class="n">1</span>Entrar, sair, quem é quem</h2>
+
+<p>O hub abre em <strong>impordx.netlify.app</strong>. Entra-se com email e senha.
+Quem esqueceu usa <span class="ui">Forgot your password?</span> na própria tela de
+login: chega um link por email que leva direto à escolha de uma senha nova.</p>
+
+<p>Contas são criadas por quem administra o sistema, não por convite dentro do hub.
+Cada conta tem um <strong>papel</strong>, e é o papel que decide o que ela enxerga:</p>
+
+<table>
+  <thead><tr><th>Papel</th><th>Quem é</th><th>O que alcança</th></tr></thead>
+  <tbody>
+    <tr><td><span class="ui">admin</span></td><td>Redantex</td>
+        <td>Tudo, mais <span class="ui">Settings</span> e <span class="ui">Team</span></td></tr>
+    <tr><td><span class="ui">member</span></td><td>Redantex</td>
+        <td>Todos os quadros, Finance e Sales. Não configura o sistema</td></tr>
+    <tr><td><span class="ui">viewer</span></td><td>O fornecedor</td>
+        <td>Só os cards do próprio fornecedor, e com partes recortadas — ver o item&nbsp;21</td></tr>
+  </tbody>
+</table>
+
+<div class="box atencao">
+  <span class="rotulo">Cuidado ao criar uma conta de fornecedor</span>
+  <p>Toda conta nasce como <span class="ui">member</span>, ou seja, <strong>como se fosse
+  Redantex</strong>. Enquanto ninguém marcar o papel como <span class="ui">viewer</span> e
+  apontar o fornecedor dela, essa conta lê os preços de todo mundo. Criar a conta e
+  configurar o papel são dois passos, e o segundo é o que isola.</p>
+</div>
+
+<p>Existe ainda uma permissão avulsa, independente do papel: <strong>devolver um pedido
+para Samples</strong>. Quem a tem vê o link <span class="ui">Send back to Samples</span>
+dentro do card; quem não tem, não vê.</p>
+
+<p>Sair é pelo ícone ao lado do seu nome, no rodapé do menu lateral.</p>
+
+<!-- ─────────────────────────────────────────────────────────── -->
+<h2 id="tela"><span class="n">2</span>A tela por fora</h2>
+
+<p>O menu da esquerda é a espinha do hub. Ele vem em três blocos, separados por
+linhas finas, e cada bloco só aparece para quem tem direito a ele:</p>
+
+<table>
+  <thead><tr><th>Bloco</th><th>Itens</th><th>Quem vê</th></tr></thead>
+  <tbody>
+    <tr><td>Operação</td>
+        <td><span class="ui">Dashboard</span> <span class="ui">Quotes</span>
+            <span class="ui">Samples</span> <span class="ui">Orders</span>
+            <span class="ui">Timeline</span> <span class="ui">Disputes</span>
+            <span class="ui">Notifications</span> <span class="ui">Archive</span></td>
+        <td>Todos, inclusive o fornecedor</td></tr>
+    <tr><td>Comercial e dinheiro</td>
+        <td><span class="ui">Sales</span> <span class="ui">Finance</span></td>
+        <td>Só Redantex</td></tr>
+    <tr><td>Administração</td>
+        <td><span class="ui">Team</span> <span class="ui">Settings</span></td>
+        <td>Só <span class="ui">admin</span></td></tr>
+  </tbody>
+</table>
+
+<p>Outros detalhes da moldura:</p>
+<ul>
+  <li><strong>Busca</strong> — a lupa no topo do menu, ou <strong>⌘K</strong> (Mac) /
+      <strong>Ctrl+K</strong> (Windows), de qualquer tela. Procura por referência, título,
+      cliente e código. Abre o card direto.</li>
+  <li><strong>Os dois relógios</strong>, no canto superior direito: São Paulo e China.
+      Estão ali porque "por que ela não respondeu" quase sempre é "são 2 da manhã lá" —
+      e muitas vezes nem é o mesmo dia.</li>
+  <li><strong>O contador vermelho</strong> em <span class="ui">Notifications</span> é o
+      número de avisos não lidos.</li>
+  <li><strong>Recolher o menu</strong> pelo botão <span class="ui">Collapse</span>, embaixo.
+      No celular, o menu abre pelo ícone de três riscos.</li>
+  <li><strong>Dashboard</strong> é o resumo: cotações ativas, amostras em andamento,
+      pedidos ativos, atrasados, e os cards que são seus.</li>
+</ul>
+
+<!-- ─────────────────────────────────────────────────────────── -->
+<h2 id="caminho"><span class="n">3</span>O caminho de uma peça</h2>
+
+<p>Uma peça nasce em <strong>Quotes</strong>, pode passar por <strong>Samples</strong> e
+termina em <strong>Orders</strong>. Ela não é copiada de um quadro para o outro: é a
+<em>mesma</em> ficha que muda de quadro, e por isso leva consigo a conversa inteira, os
+arquivos, as datas e o histórico.</p>
+
+<h3>A numeração, que é para a vida toda</h3>
+<p>Ao nascer, a peça ganha um número — por exemplo <strong>2026-10014</strong> — e ele
+nunca muda. O que muda é o prefixo:</p>
+<p style="font-size:15px"><span class="ui">QUO-2026-10014</span> &nbsp;→&nbsp;
+<span class="ui">SMP-2026-10014</span> &nbsp;→&nbsp;
+<span class="ui">ORD-2026-10014</span></p>
+<p>Uma repetição do mesmo pedido ganha <span class="ui">-R2</span> no fim. Procurar por
+qualquer uma dessas formas na busca encontra a peça, esteja ela onde estiver. O número
+é gerado pelo sistema; nunca se digita um à mão.</p>
+
+<h3>Criar, promover, devolver</h3>
+<ul>
+  <li><strong>Criar</strong> — botão <span class="ui">New card</span> no quadro, ou o
+      <strong>+</strong> no alto de uma coluna, que já cria o card naquela etapa.</li>
+  <li><strong>Promover</strong> — de dentro do card, quando ele está pronto para virar
+      amostra ou pedido. A promoção carrega tudo junto e emite o novo prefixo.</li>
+  <li><strong>Mover</strong> — arrastando o card entre as colunas, ou pelos botões
+      <span class="ui">Move to status</span> dentro dele. Dá no mesmo.</li>
+  <li><strong>Devolver</strong> — <span class="ui">Send back to Samples</span> devolve um
+      pedido para o quadro de amostras com status <span class="ui">Approved</span>,
+      preservando números de pedido e preços. Só para quem tem a permissão.</li>
+  <li><strong>Duplicar</strong> — copia a especificação e os itens para cotar a mesma peça
+      com outro fornecedor. <strong>O fornecedor é escolhido no próprio diálogo de cópia</strong>,
+      e é ele que decide qual conta poderá abrir o card novo. O preço de compra, os documentos
+      e todos os relógios ficam para trás — a cópia nasce limpa.</li>
+</ul>
+
+<!-- ─────────────────────────────────────────────────────────── -->
+<h2 id="quadros"><span class="n">4</span>Os três quadros e suas colunas</h2>
+
+<h3>Quotes — a negociação de preço</h3>
+<table>
+  <thead><tr><th>Coluna</th><th>Quer dizer</th></tr></thead>
+  <tbody>
+    <tr><td><span class="chip neutro">Requested</span></td><td>Pedimos o preço; está com o fornecedor</td></tr>
+    <tr><td><span class="chip ambar">Quoted</span></td><td>O preço chegou e está em análise</td></tr>
+    <tr><td><span class="chip verde">Confirmed</span></td><td>Preço aceito</td></tr>
+    <tr><td><span class="chip neutro">Declined</span></td><td>Não seguiu</td></tr>
+  </tbody>
+</table>
+
+<h3>Samples — a amostra física</h3>
+<table>
+  <thead><tr><th>Coluna</th><th>Quer dizer</th></tr></thead>
+  <tbody>
+    <tr><td><span class="chip neutro">Requested</span></td><td>Amostra pedida</td></tr>
+    <tr><td><span class="chip ambar">In Preparation</span></td><td>O fornecedor está fazendo</td></tr>
+    <tr><td><span class="chip ambar">Under RDX Revision</span></td><td>Chegou e está sendo avaliada aqui</td></tr>
+    <tr><td><span class="chip ambar">Under Supplier Revision</span></td><td>Voltou para o fornecedor ajustar</td></tr>
+    <tr><td><span class="chip verde">Approved</span></td><td>Aprovada — <strong>e é daqui que o prazo começa a contar</strong></td></tr>
+    <tr><td><span class="chip neutro">Lost</span></td><td>Encerrada sem seguir</td></tr>
+  </tbody>
+</table>
+
+<div class="box">
+  <span class="rotulo">O relógio das amostras</span>
+  <p>Cada etapa de uma amostra tem <strong>dois dias úteis</strong>. O card mostra
+  <span class="ui">Within SLA</span>, <span class="ui">Last day of SLA</span> ou
+  <span class="ui">SLA passed</span> conforme o tempo parado naquela coluna. Fins de semana
+  não contam; feriados contam, então na virada do Ano Novo chinês e no Carnaval o número
+  exagera um pouco.</p>
+</div>
+
+<h3>Orders — o pedido de verdade</h3>
+<table>
+  <thead><tr><th>Coluna</th><th>Quer dizer</th></tr></thead>
+  <tbody>
+    <tr><td><span class="chip ambar">Purchasing</span></td><td>Entrada interna, compras</td></tr>
+    <tr><td><span class="chip ambar">Commercial</span></td><td>Entrada interna, comercial</td></tr>
+    <tr><td><span class="chip neutro">PI Requested</span></td><td>Proforma pedida ao fornecedor</td></tr>
+    <tr><td><span class="chip ambar">PI In Preparation</span></td><td>O fornecedor está emitindo</td></tr>
+    <tr><td><span class="chip ambar">PI Approved</span></td><td>Proforma conferida e aceita</td></tr>
+    <tr><td><span class="chip neutro">Placed</span></td><td>Pedido colocado; o preço parou de se mexer</td></tr>
+    <tr><td><span class="chip ambar">In Production</span></td><td>Em fabricação</td></tr>
+    <tr><td><span class="chip ambar">Ready to Ship</span></td><td>Pronto na fábrica</td></tr>
+    <tr><td><span class="chip ambar">Collected</span></td><td>O transportador pegou a carga</td></tr>
+    <tr><td><span class="chip verde">Shipped</span></td><td>Embarcado — fim da parte do fornecedor</td></tr>
+    <tr><td><span class="chip verde">Arrived</span></td><td>Chegou ao Brasil</td></tr>
+  </tbody>
+</table>
+
+<p><strong>Três dessas colunas o fornecedor não vê:</strong> <span class="ui">Purchasing</span>,
+<span class="ui">Commercial</span> e <span class="ui">Arrived</span>. As duas primeiras são
+entrada nossa, antes de existir pedido; a última revelaria quanto tempo leva a viagem até o
+Brasil, que é justamente o que o hub não entrega a ele.</p>
+
+<p>Ao mover um card para <span class="ui">Shipped</span>, abre-se um diálogo pedindo as datas
+do embarque — ETD, ETA, navio, booking. <strong>Preencher é opcional</strong> e nunca trava a
+mudança de etapa; só que, sem ETA, a chegada volta a ser conta em vez de informação.</p>
+
+<!-- ─────────────────────────────────────────────────────────── -->
+<h2 id="cores"><span class="n">5</span>O que as cores dizem</h2>
+
+<p>A cor não identifica a etapa — a coluna já faz isso. A cor diz <strong>como vai</strong>,
+e são só três famílias, iguais nos três quadros:</p>
+
+<table>
+  <thead><tr><th>Cor</th><th>Significado</th><th>Exemplos</th></tr></thead>
+  <tbody>
+    <tr><td><span class="chip neutro">cinza</span></td><td>Parado, na mão de outro, ou encerrado</td>
+        <td>Requested, Placed, Declined, Lost</td></tr>
+    <tr><td><span class="chip ambar">âmbar</span></td><td>Em andamento</td>
+        <td>Quoted, In Production, Collected</td></tr>
+    <tr><td><span class="chip verde">verde</span></td><td>Concluído</td>
+        <td>Confirmed, Approved, Shipped, Arrived</td></tr>
+  </tbody>
+</table>
+
+<p>Vermelho não é status: é <strong>atraso</strong>. Aparece em prazo estourado e em SLA
+vencido, e em mais nada — é por isso que ele chama atenção quando aparece.</p>
+
+<p>As bordas coloridas dos cards são outra coisa: identificam o <strong>fornecedor</strong>.
+DEQI e Sconcept têm cor própria; os demais recebem uma cor estável derivada do nome.</p>
+
+<!-- ─────────────────────────────────────────────────────────── -->
+<h2 id="card"><span class="n">6</span>O card por dentro</h2>
+
+<p>Clicar num card abre a ficha inteira. Ela tem duas abas no corpo e duas na lateral.</p>
+
+<h3>Aba Details — de cima para baixo</h3>
+<ol>
+  <li><strong>Order fulfilment</strong> (só em Orders) — número da PI, data de pronto do
+      fornecedor, pedido de compra e de venda. É a primeira coisa que todo mundo abre o card
+      para ver, por isso lidera.</li>
+  <li><strong>PI</strong> (só em Orders) — a proforma: pedir, acompanhar, aprovar.</li>
+  <li><strong>Funding</strong> (só em Orders) — o numerário. Ver o item&nbsp;12.</li>
+  <li><strong>Disputes</strong> (Orders e Samples) — a disputa de qualidade. Ver o item&nbsp;10.</li>
+  <li><strong>O relógio da etapa</strong> — dias úteis parados ali, quando se aplica.</li>
+  <li><strong>Move to status</strong> — mudar de etapa por botão.</li>
+  <li><strong>Cliente e contato</strong> — para quem vai, e por onde avisá-lo.</li>
+  <li><strong>Descrição</strong> e <strong>Product Specifications</strong> — coleção,
+      quantidade, tamanho, valor em dólar.</li>
+  <li><strong>Materials &amp; Finish</strong> — material de fora e de dentro, e o
+      <strong>código</strong> de cada um, que é o que o fornecedor procura no catálogo dele.</li>
+  <li><strong>Logo</strong> — técnica, texto e cor, separados por fora e por dentro.</li>
+  <li><strong>References</strong> — o código RDX e a referência do fornecedor.</li>
+  <li><strong>Line items</strong> — a lista de itens com preço. Ver o item&nbsp;7.</li>
+</ol>
+
+<h3>Aba History</h3>
+<p>Tudo que aconteceu com o card, em ordem: mudanças de etapa, edições, promoção,
+datas alteradas. É o lugar de responder "quem mudou isso, e quando".</p>
+
+<h3>Lateral: Comments e Files</h3>
+<p><strong>Comments</strong> é a conversa do card, e o fornecedor participa dela. Dá para
+<strong>mencionar</strong> alguém com <strong>@</strong>, e a menção vira notificação para a
+pessoa citada. <strong>Files</strong> são os arquivos — ver o item&nbsp;8.</p>
+
+<h3>Os botões do topo</h3>
+<ul>
+  <li><strong>Editar</strong> — abre o formulário completo da peça.</li>
+  <li><strong>Arquivar</strong> — tira o card do quadro sem destruir nada.</li>
+  <li><strong>Duplicar</strong> — a cópia descrita no item&nbsp;3.</li>
+  <li><strong>Copiar link</strong> — um endereço que abre exatamente este card. É o que se
+      cola no WhatsApp quando se fala de um pedido.</li>
+  <li><strong>Excluir</strong> — só <span class="ui">admin</span>, e com uma ressalva séria
+      no item&nbsp;19.</li>
+</ul>
+
+<!-- ─────────────────────────────────────────────────────────── -->
+<h2 id="itens"><span class="n">7</span>Itens e preços</h2>
+
+<p>Um card pode ter um item ou trinta. Cada linha carrega quantidade, descrição, referência,
+imagem e preço unitário em dólar — e a soma de <em>quantidade × preço</em> de todos os itens
+é o que o hub entende como o valor daquele pedido. Finance, os totais do quadro e o numerário
+leem essa mesma soma; não existe um "valor do pedido" digitado em outro lugar.</p>
+
+<p>O preço unitário aceita <strong>três casas decimais</strong>, porque é assim que o
+fornecedor cota. Um preço de US$ 0,375 que virasse 0,38 mudaria o total de um pedido de
+cem mil peças em trinta e cinco dólares — e isso já aconteceu.</p>
+
+<p>Há ainda um <strong>preço de venda por item</strong>, usado do lado comercial. Ele mora
+separado do resto justamente para que o fornecedor não o alcance: não é a tela que o esconde,
+é o banco de dados que não o entrega.</p>
+
+<!-- ─────────────────────────────────────────────────────────── -->
+<h2 id="arquivos"><span class="n">8</span>Arquivos e suas cinco categorias</h2>
+
+<p>Todo arquivo enviado tem que declarar <strong>o que ele é</strong>. Não é burocracia: a
+categoria decide o que acontece com ele em seguida.</p>
+
+<table>
+  <thead><tr><th>Categoria</th><th>O que é</th><th>Consequência</th></tr></thead>
+  <tbody>
+    <tr><td><span class="ui">Reference</span></td><td>Arte, logo, foto de referência</td><td>Fica no card. É o que se manda para o cliente aprovar</td></tr>
+    <tr><td><span class="ui">Sample</span></td><td>A amostra como ficou</td><td>Entra na fila de avaliação da Redantex</td></tr>
+    <tr><td><span class="ui">PI</span></td><td>A proforma</td><td>Entra na fila de avaliação da Redantex</td></tr>
+    <tr><td><span class="ui">Quotation</span></td><td>Uma cotação de preço</td><td>Fica no card</td></tr>
+    <tr><td><span class="ui">Defect</span></td><td>Foto do problema de qualidade</td><td>Aparece dentro da disputa</td></tr>
+  </tbody>
+</table>
+
+<p>Arquivos de <span class="ui">Sample</span> e <span class="ui">PI</span> recebem um
+veredito nosso — aprovado ou com ajuste — e o fornecedor vê a resposta no card. Arquivos
+anteriores a setembro de 2026 podem estar sem categoria; isso é esperado e não se corrige
+para trás.</p>
+
+<!-- ─────────────────────────────────────────────────────────── -->
+<h2 id="aprovacao"><span class="n">9</span>A aprovação da arte pelo cliente</h2>
+
+<p>O cliente final não tem conta no hub. Ele recebe um <strong>link</strong>, abre no celular,
+confere a arte e assina ali mesmo.</p>
+
+<ol>
+  <li>Na aba <strong>Files</strong> do card, use <span class="ui">Send to client</span>.</li>
+  <li>Escolha <strong>arquivo por arquivo</strong> o que vai no link. Nada mais atravessa:
+      nem referências, nem cotação, nem os outros arquivos do card. A ficha técnica da peça
+      é opcional e nasce <strong>desmarcada</strong>.</li>
+  <li>O link vale <strong>30 dias</strong>.</li>
+  <li>O cliente vê a arte, lê o <strong>Termo de Aprovação de Produto Personalizado</strong>
+      e assina com nome e CPF, ou pede alteração.</li>
+  <li>A assinatura volta para o card e vira notificação.</li>
+</ol>
+
+<p>A página do cliente é em <strong>português</strong> e marcada para que o navegador não a
+traduza. Isso não é capricho: um Chrome em espanhol já traduziu "aceite" como "óleo de
+cozinha" na tela de um cliente que estava prestes a assinar.</p>
+
+<p>Cada assinatura gera um <strong>comprovante verificável</strong>. Ele registra o que estava
+na tela no momento da assinatura, com data, IP e um código. Qualquer pessoa pode conferir esse
+código na página <span class="ui">/verificar</span>, sem conta nenhuma — é isso que faz o
+registro valer como prova para quem não tem acesso ao hub.</p>
+
+<!-- ─────────────────────────────────────────────────────────── -->
+<h2 id="disputas"><span class="n">10</span>Disputas de qualidade</h2>
+
+<p>Quando a mercadoria chega com defeito, abre-se uma <strong>disputa</strong> de dentro do
+card, em Orders ou em Samples. <strong>O card não sai do lugar</strong>: continua na mesma
+coluna, com a mesma PI, o mesmo saldo e a mesma data de chegada. O quadro apenas o marca com
+<span class="ui">In dispute</span>, e o menu <span class="ui">Disputes</span> lista as mesmas
+peças por outro ângulo — como o Finance faz.</p>
+
+<h3>Como funciona</h3>
+<ol>
+  <li>Botão <span class="ui">Open a dispute</span> no card: o problema, quantas peças, qual item.</li>
+  <li>A foto do defeito sobe em <strong>Files</strong>, categoria <span class="ui">Defect</span>.</li>
+  <li>A conversa acontece <strong>dentro da disputa</strong>, num fio próprio — separado da
+      conversa do card, mas com as mesmas menções e notificações.</li>
+  <li>O acordo é registrado como <strong>abatimento em dólar</strong>, <strong>reenvio com
+      data</strong>, ou os dois.</li>
+</ol>
+
+<table>
+  <thead><tr><th>Estado</th><th>Quer dizer</th></tr></thead>
+  <tbody>
+    <tr><td><span class="chip ambar">Open</span></td><td>Levantada com o fornecedor, sem acordo ainda</td></tr>
+    <tr><td><span class="chip ambar">Agreed</span></td><td>Acordo fechado, ainda por cumprir</td></tr>
+    <tr><td><span class="chip verde">Resolved</span></td><td>Acordo cumprido</td></tr>
+    <tr><td><span class="chip neutro">Dropped</span></td><td>Encerrada sem cobrança</td></tr>
+  </tbody>
+</table>
+
+<div class="box">
+  <span class="rotulo">Três regras que valem a pena entender</span>
+  <p><strong>O abatimento é linha nova, nunca preço corrigido.</strong> Baixar o preço unitário
+  reescreveria uma proforma já emitida e já paga 40% — por isso o crédito entra como valor
+  próprio e o Finance o subtrai.</p>
+  <p><strong>O fornecedor lê tudo da disputa dele</strong>, e isso é de propósito: ele negociou
+  o crédito, o dinheiro é dele. Por isso nada em reais entra ali.</p>
+  <p><strong>Quem escreve o acordo é a Redantex.</strong> O fornecedor responde no fio, mas não
+  altera valor nem estado — e quem o impede é o banco de dados, não a tela.</p>
+</div>
+
+<p>A disputa <strong>não segura o pagamento</strong> no Finance. Ela registra; a decisão de
+pagar ou segurar continua sendo tomada por nós.</p>
+
+<!-- ─────────────────────────────────────────────────────────── -->
+<h2 id="finance"><span class="n">11</span>Finance: o pagamento ao fornecedor</h2>
+
+<p>A tela <span class="ui">Finance</span> é só da Redantex e mostra os pedidos ativos
+<strong>agrupados pela proforma</strong>, com os totais no alto: comprometido, em aberto,
+já pago e número de pedidos.</p>
+
+<h3>Fechar um pedido para pagamento</h3>
+<p>O botão <span class="ui">Close</span> congela o valor do pedido e cria as duas parcelas:</p>
+<table>
+  <thead><tr><th>Parcela</th><th>Quanto</th><th>Vencimento</th></tr></thead>
+  <tbody>
+    <tr><td><span class="ui">Deposit 40%</span></td><td>40% do total dos itens</td><td>Hoje</td></tr>
+    <tr><td><span class="ui">Balance 60%</span></td><td>60% do total dos itens</td><td>A data de pronto informada pelo fornecedor</td></tr>
+  </tbody>
+</table>
+
+<p>Um pedido sem itens precificados não fecha — o sistema recusa e diz por quê.</p>
+
+<h3>Registrar um pagamento</h3>
+<p>Em cada parcela entram o valor em <strong>reais</strong>, a <strong>taxa do dólar</strong>
+do dia, o canal (<span class="ui">Bank</span> ou <span class="ui">Other</span>) e uma
+observação livre. A partir daí a parcela consta como paga.</p>
+
+<h3>Reabrir</h3>
+<p><span class="ui">Reopen</span> desfaz o fechamento — <strong>mas só enquanto nada foi
+pago</strong>. Com pagamento registrado, o sistema recusa: apagar as linhas destruiria o
+registro de dinheiro que saiu de verdade. Pelo mesmo motivo, refazer o fechamento nunca
+reescreve uma parcela já quitada.</p>
+
+<!-- ─────────────────────────────────────────────────────────── -->
+<h2 id="numerario"><span class="n">12</span>O numerário: banco e China</h2>
+
+<p>O painel <strong>Funding</strong>, dentro do card de pedido, resolve uma conta que a
+proforma sozinha não responde. São <strong>três preços por peça</strong>:</p>
+
+<table>
+  <thead><tr><th>Preço</th><th>O que é</th></tr></thead>
+  <tbody>
+    <tr><td><strong>ORIGINAL</strong></td><td>O preço negociado com o fornecedor</td></tr>
+    <tr><td><strong>BANCO</strong></td><td>O que a proforma declara — o que sai por transferência</td></tr>
+    <tr><td><strong>CHINA</strong></td><td>A diferença entre os dois, acertada localmente</td></tr>
+  </tbody>
+</table>
+
+<p>Sobre isso incide a <strong>comissão do agente</strong>, que é do fornecedor e não do preço:
+10% na Sconcept, que trabalha com agente; zero na DEQI, que é a própria fábrica. Mercadoria
+comprada à vista fora do acerto entra marcada como <strong>paga</strong> — ela custa e paga
+comissão, mas não é pedida de novo; e como a proforma continua declarando essas peças, o que
+o banco paga por elas vira crédito contra a perna da China.</p>
+
+<p>O painel ainda converte o pagamento local para <strong>yuan</strong> pela taxa combinada
+<em>naquele acerto</em> — não pela de hoje. Nada disso fica gravado como total: é recalculado
+toda vez, para que uma regra que mude não deixe pedidos antigos respondendo com a regra morta.</p>
+
+<!-- ─────────────────────────────────────────────────────────── -->
+<h2 id="relogio"><span class="n">13</span>O relógio de entrega</h2>
+
+<p>Esta é a parte do hub que mais gera pergunta, e a que mais vale ler com calma. A chegada de
+um pedido é respondida por <strong>três réguas</strong>, nesta ordem de autoridade:</p>
+
+<table>
+  <thead><tr><th>#</th><th>Régua</th><th>Como é calculada</th></tr></thead>
+  <tbody>
+    <tr><td>1º</td><td><strong>ETA do despachante</strong></td>
+        <td>Informada no embarque. É a única das três que é <em>medida</em>; manda em todas as outras</td></tr>
+    <tr><td>2º</td><td><strong>Previsão</strong></td>
+        <td>A data de pronto que o fornecedor deu, <strong>mais 50 dias</strong> de logística</td></tr>
+    <tr><td>3º</td><td><strong>Plano</strong></td>
+        <td><strong>120 dias</strong>: 60 para o fornecedor ter pronto, 60 para chegar ao Brasil</td></tr>
+  </tbody>
+</table>
+
+<p>O <strong>plano</strong> começa a contar do dia em que a <strong>amostra foi aprovada</strong>.
+Quando não houve amostra, conta da aprovação da proforma. O hub sempre informa qual das duas
+usou, para que o caso excepcional nunca passe despercebido.</p>
+
+<p>A <strong>previsão</strong> assume a dianteira no instante em que o fornecedor dá a data de
+pronto. Mas o <strong>dia 60 do plano continua visível ao lado</strong>, de propósito: sem ele,
+um fornecedor que atrasa moveria a régua junto consigo e nunca estaria atrasado.</p>
+
+<p>Quando o pedido entra em <span class="ui">Arrived</span>, o hub carimba o dia real da chegada
+e mede a perna de logística contra a meta de 50 dias. É assim que se sabe se o problema foi a
+fábrica ou a viagem.</p>
+
+<div class="box atencao">
+  <span class="rotulo">O relógio dos fornecedores nacionais ainda é o da China</span>
+  <p>DJ e Noma são brasileiros e não têm travessia nenhuma, mas, enquanto a regra deles não for
+  escrita, o hub os lê com o relógio da DEQI: 60 dias de produção mais 60 de viagem a partir da
+  aprovação da amostra. O prazo <strong>sai errado por construção</strong> nesses cards — confira
+  antes de repassar qualquer data a cliente.</p>
+</div>
+
+<p>Nada disso fica gravado em lugar nenhum. A regra já mudou três vezes em um único dia, e um
+número guardado continuaria respondendo com a versão morta em todo pedido antigo. Toda tela —
+Gantt, card, painel de vendas, relatório diário — lê o mesmo cálculo.</p>
+
+<!-- ─────────────────────────────────────────────────────────── -->
+<h2 id="timeline"><span class="n">14</span>Timeline</h2>
+
+<p>O mesmo conjunto de pedidos, desenhado contra o calendário. Cada pedido é uma barra, e as
+barras são agrupadas pelo <strong>mês de chegada</strong>. Pedidos sem data nenhuma não somem:
+ficam num bloco <strong>"No date yet"</strong> — porque foi exatamente assim que um pedido de
+R$ 95.600 desapareceu de um painel uma vez.</p>
+
+<p>A barra tem pernas de cores diferentes, e uma delas é o <strong>tempo que a arte passou com
+o cliente</strong>: do primeiro envio de aprovação até a última assinatura, incluindo a espera
+entre rodadas. Quando esse tempo não foi registrado — o link de aprovação só existe desde
+setembro de 2026, e antes disso tudo corria por WhatsApp — a perna simplesmente não aparece.
+Ela nunca mostra zero, porque zero seria mentira.</p>
+
+<p>Controles no alto da página: esconder os já chegados, mudar a densidade das linhas e
+<strong>gerar o relatório em PDF</strong>, que desenha exatamente as mesmas linhas da tela.</p>
+
+<p>Para o fornecedor, esta página se chama <strong>Production schedule</strong> e mostra apenas
+a janela de produção de 60 dias. A perna até o Brasil não aparece.</p>
+
+<!-- ─────────────────────────────────────────────────────────── -->
+<h2 id="sales"><span class="n">15</span>Sales e o link do vendedor</h2>
+
+<p>O painel <span class="ui">Sales</span> é a carteira comercial: cada pedido no
+<strong>mês em que chega ao Brasil</strong>, com cliente, vendedor e valor de venda. É a única
+tela do hub escrita em português, de propósito — ela é para os vendedores da Redantex, e o
+fornecedor não tem uma linha sequer ali.</p>
+
+<p>O mês vem do mesmo relógio do item&nbsp;13, nunca de uma conta própria.</p>
+
+<p>Cada vendedor pode receber um <strong>link pessoal</strong> que abre a carteira dele sem
+conta nenhuma: só os pedidos dele, com status e prazo. O link pode ser revogado, e cada abertura
+fica registrada. Um link revogado ou vencido simplesmente não abre.</p>
+
+<!-- ─────────────────────────────────────────────────────────── -->
+<h2 id="notificacoes"><span class="n">16</span>Notificações</h2>
+
+<p>O hub avisa sozinho. As notificações são disparadas pelo banco de dados, não pela tela — o
+que significa que elas acontecem mesmo que a pessoa que causou o evento feche o navegador no
+mesmo segundo.</p>
+
+<table>
+  <thead><tr><th>Grupo</th><th>Dispara quando</th></tr></thead>
+  <tbody>
+    <tr><td><span class="ui">Mentions</span></td><td>Alguém cita você com @</td></tr>
+    <tr><td><span class="ui">Comments</span></td><td>Novo comentário num card seu</td></tr>
+    <tr><td><span class="ui">Files</span></td><td>Arquivo enviado</td></tr>
+    <tr><td><span class="ui">Stages</span></td><td>Mudança de etapa</td></tr>
+    <tr><td><span class="ui">Dates</span></td><td>Data de entrega definida ou alterada, e prazo chegando</td></tr>
+    <tr><td><span class="ui">Client</span></td><td>O cliente assinou, ou pediu alteração</td></tr>
+    <tr><td><span class="ui">Disputes</span></td><td>Disputa aberta ou mudança de estado</td></tr>
+  </tbody>
+</table>
+
+<p>A página agrupa os avisos <strong>por dia</strong>, pelo calendário de São Paulo — a DEQI abre
+a mesma tela, e dez horas de diferença fariam o mesmo comentário cair em dias diferentes para
+quem escreveu e para quem leu. Dias sem nada não viram coluna. A barra de cima filtra por grupo.</p>
+
+<div class="box">
+  <span class="rotulo">Limite importante</span>
+  <p>As notificações são <strong>só dentro do hub</strong>. Não há email nem push: com a aba
+  fechada, ninguém é avisado de nada. Para o que precisa alcançar a pessoa fora do hub, use os
+  emails automáticos do item seguinte, ou o WhatsApp mesmo.</p>
+</div>
+
+<!-- ─────────────────────────────────────────────────────────── -->
+<h2 id="rotinas"><span class="n">17</span>Emails automáticos e rotinas</h2>
+
+<p>Quatro rotinas rodam sozinhas, e todas prestam contas em <span class="ui">Settings</span>:</p>
+
+<table>
+  <thead><tr><th>Rotina</th><th>Quando</th><th>O que faz</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Daily report</strong></td><td>08:00, todo dia</td>
+        <td>O panorama de chegadas mês a mês, para a lista de destinatários</td></tr>
+    <tr><td><strong>Queue the reminders</strong></td><td>09:00, todo dia</td>
+        <td>Encontra os pedidos sobre os quais o cliente não ouve nada há quinze dias</td></tr>
+    <tr><td><strong>Empty the queue</strong></td><td>a cada 15 minutos</td>
+        <td>Envia o que está na fila, ao cliente com o vendedor em cópia</td></tr>
+    <tr><td><strong>Delivery and bounces</strong></td><td>quando o provedor responde</td>
+        <td>Registra o que foi entregue, o que voltou, e silencia endereço morto</td></tr>
+  </tbody>
+</table>
+
+<p>A tela mostra <strong>quando cada uma rodou pela última vez</strong> e acende alerta quando
+uma delas passa do tempo. Isso existe porque o silêncio de uma rotina que não tinha nada a fazer
+é idêntico ao silêncio de uma rotina que morreu.</p>
+
+<p>Antes que um aviso vá ao cliente, é possível <strong>ver a prévia</strong> — ela chega ao seu
+próprio email, nunca a um endereço digitado. E há uma <strong>chave geral</strong> que desliga
+todo o envio de emails de uma vez, para quando algo estiver claramente errado.</p>
+
+<!-- ─────────────────────────────────────────────────────────── -->
+<h2 id="settings"><span class="n">18</span>Settings</h2>
+
+<p>Só para <span class="ui">admin</span>. Reúne:</p>
+<ul>
+  <li><strong>Chave geral de emails</strong> — liga e desliga todo o envio.</li>
+  <li><strong>Avisos que falharam</strong> — o que não chegou, e por quê.</li>
+  <li><strong>Destinatários</strong> — quem recebe o panorama diário.</li>
+  <li><strong>Rotinas</strong> — a tabela do item anterior, com a última execução de cada uma.</li>
+  <li><strong>Vendedores</strong> — o cadastro de quem vende, e os links pessoais.</li>
+  <li><strong>Fornecedores</strong> — cadastrar e desativar fornecedores.</li>
+</ul>
+
+<div class="box">
+  <span class="rotulo">Cadastrar um fornecedor não dá acesso a ninguém</span>
+  <p>A linha do fornecedor é só um rótulo. O que decide o que uma conta lê é a conta em si —
+  o papel <span class="ui">viewer</span> e o fornecedor apontado nela. Criar o fornecedor e
+  criar o login são duas coisas, e sem a segunda ninguém entra.</p>
+  <p>Fornecedor não se exclui, e isso é intencional: com pedidos no histórico, o banco recusa
+  a exclusão; sem pedidos, ela passaria. <strong>Desativar</strong> resolve os dois casos e
+  preserva a história.</p>
+</div>
+
+<p>A página <span class="ui">Team</span> ainda é só um espaço reservado — a gestão de contas
+não está construída dentro do hub.</p>
+
+<!-- ─────────────────────────────────────────────────────────── -->
+<h2 id="archive"><span class="n">19</span>Archive: arquivar e excluir</h2>
+
+<p><strong>Arquivar</strong> tira o card do quadro e o guarda em <span class="ui">Archive</span>,
+de onde ele pode voltar a qualquer momento, inteiro. É o que se faz com pedido encerrado,
+cotação que não andou e card criado por engano.</p>
+
+<div class="box atencao">
+  <span class="rotulo">Excluir um card destrói a assinatura do cliente</span>
+  <p>Apagar um card apaga junto a <strong>aprovação que o cliente assinou</strong> — o nome, o CPF,
+  o IP, a data e o registro do que estava na tela. Sem aviso e sem deixar rastro no histórico.
+  Isso já aconteceu uma vez, com uma aprovação assinada na mesma tarde.</p>
+  <p>Há backup noturno às 20:00, então o que foi assinado antes da última cópia sobrevive — o
+  daquele dia, não. <strong>Na dúvida, arquive.</strong> Arquivar preserva a prova; excluir não.</p>
+</div>
+
+<!-- ─────────────────────────────────────────────────────────── -->
+<h2 id="planilhas"><span class="n">20</span>Importar e exportar</h2>
+
+<ul>
+  <li><strong>Importar</strong> — em <span class="ui">Quotes</span> e <span class="ui">Samples</span>
+      dá para subir uma planilha e criar o card já com a especificação e os itens. Em
+      <span class="ui">Orders</span> não existe importação: um pedido só nasce promovido de uma
+      cotação ou de uma amostra.</li>
+  <li><strong>Exportar pedidos</strong> — a planilha completa de Orders, com números de pedido de
+      compra e de venda. Por isso mesmo, indisponível para o fornecedor.</li>
+  <li><strong>Ficha para cotação (RFQ)</strong> — de dentro do card, gera a folha da peça com
+      imagens, pronta para imprimir ou virar PDF e mandar ao fornecedor.</li>
+  <li><strong>Relatório da timeline</strong> — o PDF do cronograma, com as mesmas linhas da tela.</li>
+</ul>
+
+<p>Datas em planilha são um ponto sensível: o formato do Excel devolve 09/09/2026 como
+08/09/2026 23:59:59.999, o que custaria um dia em cada importação. O hub corrige isso ao ler.</p>
+
+<!-- ─────────────────────────────────────────────────────────── -->
+<h2 id="fornecedor"><span class="n">21</span>O que o fornecedor vê</h2>
+
+<p>Um login de fornecedor enxerga <strong>apenas os cards do próprio fornecedor</strong>, e isso
+é garantido pelo banco de dados — não por telas que escondem coisas. Esconder na tela não
+protegeria nada, porque os dados chegariam ao navegador de qualquer forma.</p>
+
+<table>
+  <thead><tr><th>Ele vê</th><th>Ele não vê</th></tr></thead>
+  <tbody>
+    <tr><td>Os quadros, com os cards dele</td><td>Qualquer card de outro fornecedor</td></tr>
+    <tr><td>A conversa e os arquivos desses cards</td><td>Que outros fornecedores existem, ou seus nomes</td></tr>
+    <tr><td>A janela de produção de 60 dias</td><td>A perna até o Brasil, ETD, ETA e a coluna <span class="ui">Arrived</span></td></tr>
+    <tr><td>As disputas dos cards dele</td><td>As disputas de qualquer outro</td></tr>
+    <tr><td>O preço que <em>ele</em> cobra</td><td><span class="ui">Finance</span>, <span class="ui">Sales</span>, o preço de venda ao cliente e os clientes</td></tr>
+    <tr><td>Notificações dos cards dele</td><td>O tempo que a arte passou com o cliente</td></tr>
+  </tbody>
+</table>
+
+<p>Na tela, a coluna <span class="ui">Under DEQI Revision</span> aparece para todos como
+<strong>Under Supplier Revision</strong>: o nome de um fornecedor no quadro de outro seria
+exatamente o que o isolamento existe para impedir.</p>
+
+<!-- ─────────────────────────────────────────────────────────── -->
+<h2 id="limites"><span class="n">22</span>Limites conhecidos</h2>
+
+<p>Coisas que o hub ainda não faz, ou faz de um jeito que é preciso saber:</p>
+
+<ul>
+  <li><strong>Prazos aparecem um dia antes</strong> para o lado brasileiro. Está mapeado e foi
+      adiado de propósito: a correção óbvia quebra a visão do fornecedor, que é quem mais depende
+      dessa data.</li>
+  <li><strong>Notificações só dentro do hub.</strong> Sem email, sem push.</li>
+  <li><strong>O relógio dos fornecedores nacionais</strong> ainda é o da China (item&nbsp;13).</li>
+  <li><strong>A página Team</strong> não está construída; contas são administradas fora do hub.</li>
+  <li><strong>Excluir card destrói a assinatura do cliente</strong> (item&nbsp;19).</li>
+  <li><strong>O valor de venda em reais no card</strong> está escondido na tela do fornecedor,
+      mas não protegido como deveria. O preço de venda <em>por item</em> já está — e é esse o
+      modelo correto, ainda por aplicar ao campo do card.</li>
+</ul>
+
+<footer>
+  <p><strong>Manual do RDX Supplier Hub</strong> &middot; uso interno Redantex &middot;
+  18 de dezembro de 2026.</p>
+  <p>As decisões técnicas por trás de cada regra deste manual — por que o prazo não é gravado,
+  por que a disputa não é um quarto quadro, por que o isolamento mora no banco — estão
+  documentadas no arquivo <span class="ui">CLAUDE.md</span> do repositório, junto com as
+  armadilhas que já custaram algum conserto.</p>
+</footer>
+
+</div>
+</body>
+</html>
